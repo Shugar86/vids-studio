@@ -72,6 +72,21 @@ class CardRules(unittest.TestCase):
         kit["rules"]["duration_seconds"] = [30, 40]
         self.assertTrue(any("duration 45.4 s" in e for e in series.check(self.card, kit)[0]))
 
+    def test_spoken_text_must_fit_the_beats_at_the_measured_tempo(self):
+        kit = copy.deepcopy(KIT)
+        kit["rules"]["voice_tempo_wpm"] = 120
+        self.assertTrue(any("needs 51.0 s at the voice's 120 wpm" in e for e in series.check(self.card, kit)[0]))
+        kit["rules"]["voice_tempo_wpm"] = 140
+        self.assertFalse(any("wpm" in e for e in series.check(self.card, kit)[0]))
+        with tempfile.TemporaryDirectory() as tmp:
+            for name in ("formats.json", "worlds.json"):
+                (Path(tmp) / name).write_text((KIT_DIR / name).read_text(encoding="utf-8"), encoding="utf-8")
+            rules = json.loads((KIT_DIR / "episode_rules.json").read_text(encoding="utf-8"))
+            rules["voice_tempo_wpm"] = 0
+            (Path(tmp) / "episode_rules.json").write_text(json.dumps(rules), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                series.load_kit(tmp)
+
     def test_text_length_and_quotes(self):
         self.card["spoken_text"] += " ещё" * 60
         self.assertTrue(any("expected 70–150" in e for e in errors_of(self.card)))

@@ -2,6 +2,8 @@
 
 ## Unreleased — series production and export recovery / серии и восстановление экспорта
 
+- With `voice_tempo_wpm` in the kit, the episode checker requires the spoken text to fit the beats at the measured voice tempo, so an overlong script fails before generation.
+- Если в наборе указан `voice_tempo_wpm`, проверка карточки требует, чтобы текст при измеренном темпе голоса влезал в биты: длинный сценарий отсекается до генерации.
 - The episode checker reports malformed card fields, invalid budgets and non-finite timestamps as errors. RU/EN README and demo page introduce the series kit, card and six-stage workflow.
 - Проверка карточки выдаёт понятные ошибки для неверных типов полей, бюджета и некорректного времени. README и демостраница RU/EN представляют набор серии, карточку и шесть этапов производства.
 

@@ -13,6 +13,8 @@
     150,
     190
   ],
+  "voice_tempo_wpm": 150,
+  "voice_tempo_note": "Measured words per minute of the series voice as delivered; the checker requires the spoken text to fit the beats at this tempo. Re-measure after changing the voice or its speed.",
   "budget_caps": {
     "image_generations": 8,
     "video_generations": 6,

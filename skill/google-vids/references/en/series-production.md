@@ -24,7 +24,7 @@ A directory in the author's project; template: [assets/series-kit/](../../assets
 | --- | --- |
 | `formats.json` | the format's presentation rule `visual_brief` (replaces the same field for every topic of that format), event patterns, styles, graphic limits, `metaphor_required`; archetypes, shot sizes, mood words, banned openings |
 | `worlds.json` | lived-in worlds: specific light, traces of life, the hero's clothes; neighbouring episodes use different worlds |
-| `episode_rules.json` | duration, word count, target voice tempo, generation and review-round limits |
+| `episode_rules.json` | duration, word count, target voice tempo, generation and review-round limits; `voice_tempo_wpm` is the measured tempo of the current voice, and the check requires the text to fit the beats at it. Re-measure after changing the voice or its speed |
 
 Next to the kit keep a free-form series bible: the event principle, the hero and their behaviour, voices and lips, an anti-slop list and graphic styles.
 

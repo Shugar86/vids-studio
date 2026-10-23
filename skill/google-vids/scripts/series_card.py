@@ -52,6 +52,10 @@ def load_kit(kit):
     for key in ("duration_seconds", "spoken_words", "budget_caps"):
         if key not in rules:
             raise ValueError(f"episode_rules.json has no {key}")
+    tempo = rules.get("voice_tempo_wpm")
+    if tempo is not None and (isinstance(tempo, bool) or not isinstance(tempo, (int, float))
+                              or not math.isfinite(tempo) or tempo <= 0):
+        raise ValueError("episode_rules.json voice_tempo_wpm must be a positive number")
     return {"formats": {f["id"]: f for f in formats["formats"]}, "archetypes": set(formats["archetypes"]),
             "shot_sizes": set(formats["shot_sizes"]), "generic": [w.lower() for w in formats["generic_words"]],
             "banned": [w.lower() for w in formats["banned_openings"]], "worlds": {w["id"] for w in worlds["worlds"]},
@@ -264,6 +268,10 @@ def check(card, kit, recent=()):
         errors.append("beat 1 is a graphic: the opening must be an event")
     if not dmin - TOL <= t <= dmax + TOL and not card.get("duration_exception"):
         errors.append(f"duration {t:.1f} s, expected {dmin}–{dmax} (or duration_exception with a reason)")
+    tempo = rules.get("voice_tempo_wpm")
+    if tempo and t and count * 60 / tempo > t + TOL:
+        errors.append(f"spoken text needs {count * 60 / tempo:.1f} s at the voice's {tempo} wpm, the beats last {t:.1f} s: "
+                      "shorten the text, or measure a faster voice and update voice_tempo_wpm")
     if t and graphic_total / t > fmt.get("max_graphic_share", 0.25) + 1e-9:
         errors.append(f"graphics take {graphic_total / t:.0%} of the time, limit {fmt.get('max_graphic_share', 0.25):.0%}")
     heroes = [i for i, b in enumerate(beats, 1) if b.get("hero")]
