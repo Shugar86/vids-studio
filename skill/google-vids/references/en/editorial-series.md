@@ -58,3 +58,11 @@ facts, sound and export checks as [review-and-delivery](review-and-delivery.md).
 When a series runs from a topic plan without hand-directing each episode, these
 principles become a series kit, an episode card and gates: see
 [series production](series-production.md).
+
+## When the opening works and the story stalls
+
+Stop both cuts before the disputed beat. What does the viewer already know, what do they expect now, and which action changes that expectation? If a second or third shot only confirms the size of an object or repeats the same surprise, remove it and check that the sequence still makes sense. Keep a pause that lets the viewer trust the character or anticipate trouble. Let that judgment set the running time for this story.
+
+For a tighter cut, measure the recorded lines at their natural pace. Carry speech across an object insert and keep the accepted performance from the original take. Draw or shoot a missing action when the transition needs it. Check the order in the finished cut. For a false ending, show how the character solved the problem and give their satisfaction time to register. In the quiet, a familiar sound can signal fresh trouble just before the character looks up. A matter-of-fact final line fits a second character who considers the whole thing routine.
+
+Show the cut without a synopsis. Ask when the viewer thought the business was finished and what made them reconsider. For a story built on anticipation, test the longer hold too. Keep it if the viewer uses that time to form a prediction that matters to the ending.

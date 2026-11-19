@@ -14,6 +14,7 @@ different editor. An already authorized mixed workflow needs no repeated approva
   format and available material. For promotion, identify the offer, evidence and
   viewer action; see [craft](craft.md). Use settled choices. Ask one focused
   question only for a material missing fact, while continuing independent work.
+* If the opening works and the story stalls, trace what the viewer expects at each cut in the [recut guide](editorial-series.md#when-the-opening-works-and-the-story-stalls).
 * **Editorial channel or series:** read [editorial-series](editorial-series.md).
   Preserve the author's reasoning and voice; do not turn every episode into an ad.
   When episodes are produced from a topic plan without hand-directing each one,

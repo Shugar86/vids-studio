@@ -139,3 +139,7 @@ success is narrower than delivery acceptance. Downloading for the task does not
 authorize public publication, sharing changes, messaging others or uploading to
 another platform. Continue authorized preparation while stopping only the action
 that lacks authorization.
+
+## When playback in chat sounds silent
+
+Check the exact MP4 delivered to the viewer. Identify its audio stream with ffprobe, decode it and check for signal where speech and effects are expected. When listening is available, open the file separately. For a disputed line, check the corresponding excerpt of the final mix without supplying the script as a hint. Link the verified file directly and, if useful, provide the audio extracted from it. Report what you established about the file and whether you could reproduce the player issue.
