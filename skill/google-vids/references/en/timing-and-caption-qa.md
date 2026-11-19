@@ -6,7 +6,9 @@ Use this when replacing a take, changing pacing, synchronizing SFX, fixing capti
 
 Separate voice, object sounds, ambience and music in the scene map. Tie each needed SFX to an actual event in the selected take: a notification, movement start/end, stamp impact or paper appearing. Music may give way to a pause before a reaction; a whoosh at every cut does not create pacing by itself.
 
-If local audio preparation is authorized, a separate effects/pulse stem **without speech** lets you change accents independently. Assembly and mixing remain in Vids. Before replacing anything, establish which old bed is replaced and which tracks remain. Importing a new stem does not authorize deleting needed speech. Check source AI clips for an unnoticed second bed or voice.
+If local audio preparation is authorized, a separate effects/pulse stem **without speech** lets you change accents independently. When a fully native Vids edit is required, assemble and mix the tracks in the editor. Before replacing anything, establish which old bed is replaced and which tracks remain. Importing a new stem does not authorize deleting needed speech. Check source AI clips for an unnoticed second bed or voice.
+
+For an already authorized local recut, retain the original voices and separate music and effects stems. Import silent picture as editable Vids scenes, or split it into scenes before adding audio. Place the continuous final mix at timeline zero. Mute any previous copy of the same sound when replacing it. Check the export for the first line, sync at a visible action in the middle, the final sound, last picture and any trailing silence. If a separate local MP4 is delivered, check that file too.
 
 After importing, inspect **both ends of the track**. In one observed edit, a stem landed at the current playhead around 3.1 seconds instead of zero; an export confirmed the position correction. When scene timing changes, recheck SFX and the music fade. Judge audibility, character and synchronization with the picture, not from waveforms or Volume % alone.
 

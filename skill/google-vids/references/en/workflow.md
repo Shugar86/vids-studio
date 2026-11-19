@@ -2,8 +2,7 @@
 
 Deliver a coherent video that serves the viewer's purpose, with an editable Vids
 project. Technical validity and accurate transcription support that result; they
-do not establish a clear idea, expressive action, or good pacing. Assemble scenes,
-timing, sound and the final edit in Vids. Local images, graphics and authorized
+do not establish a clear idea, expressive action, or good pacing. By default, assemble and mix in Vids. For an already authorized local recut with an editable Vids version, see [picture and mix handoff](timing-and-caption-qa.md). Local images, graphics and authorized
 short motion inserts may be prepared elsewhere and imported. This does not imply
 permission to add a provider, install a renderer, or move the whole film to a
 different editor. An already authorized mixed workflow needs no repeated approval.

@@ -55,7 +55,7 @@ An error (exit 1) stops the pipeline. A warning needs the director's decision. E
 | S2 | Card | `card.json` | `series_card.py` without errors; G2, a critic reads only the card: the three questions and "where viewers swipe away" | one rewrite |
 | S3 | Keyframes | 4–6 frames: event start, turn, result, ending; one sheet | G3, director: anti-slop, event readable, face, hands, caption space | change world, composition or style, not more prompt negations |
 | S4 | Sample | the `sample` beats (hook and hero moment) with voice | G4, director: 4 fps sheet and blind ASR | two attempts per take, then simplify or change style |
-| S5 | Vids assembly | edit by beats, cuts on word onsets, one export | G5, automatic: `cut_check.py` against the beats, ASR, streams | fix what is named, recheck what changed |
+| S5 | Vids assembly | edit by beats, motivate cuts by action, gaze or emphasis, carry speech across the cut where appropriate, one export | G5, automatic: `cut_check.py` against the beats, ASR, streams | fix what is named, recheck what changed |
 | S6 | Final critique | sheet and transcript | G6, critic | one fix round, then delivery |
 
 **Roles:**
