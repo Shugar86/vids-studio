@@ -15,6 +15,7 @@ import struct
 import sys
 import threading
 import time
+from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -38,7 +39,7 @@ CONTROL_TTL = 900.0
 MAX_PENDING = 128
 MUTATIONS = frozenset(("click", "drag", "scroll", "type_text", "press_key", "upload", "upload_via_picker", "export_trigger"))
 CONTROL_METHODS = frozenset(("acquire_control", "renew_control", "release_control", "reconcile_control"))
-FLEET_METHODS = frozenset(("claim_attachment", "binding_status", "resume_binding", "release_binding"))
+FLEET_METHODS = frozenset(("claim_attachment", "studio_claim", "binding_status", "resume_binding", "release_binding"))
 METHODS = MUTATIONS | CONTROL_METHODS | FLEET_METHODS | {"status", "diagnostics", "observe", "screenshot", "export_download_status", "export_preflight"}
 
 
@@ -199,6 +200,31 @@ class ControlLease:
     renewed: float = field(default_factory=time.monotonic)
     inflight: int = 0
     coordinator_lease: object | None = None
+    studio: bool = False
+
+
+def has_unsettled_export(document):
+    # Same root as server/platform-files.mjs stateHome() and registerJobTools.
+    # Keep the job store authoritative: an idle browser lease does not mean a
+    # detached export runner or unresolved download has finished.
+    root = os.environ.get("XDG_STATE_HOME")
+    if root is None:
+        if WINDOWS:
+            root = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local") / "VidsStudio"
+        elif sys.platform == "darwin":
+            root = Path.home() / "Library/Application Support/VidsStudio"
+        else:
+            root = Path.home() / ".local/state"
+    for profile in ("codex", "claude"):
+        path = Path(root) / "vids-studio-jobs" / profile / "jobs.sqlite"
+        if not path.exists():
+            continue
+        assert_private_file(path)
+        with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            if db.execute("SELECT 1 FROM jobs WHERE document=? AND state IN ('queued','running','waiting','needs_reconciliation') LIMIT 1",
+                          (document,)).fetchone():
+                return True
+    return False
 
 
 class Bridge:
@@ -467,6 +493,8 @@ class Bridge:
                     result = self.fleet.claim(session, params)
                     self.stdout.write(encode_native({"v": EXTENSION_PROTOCOL, "type": "event", "event": "pairing_claimed", "sessionId": session}))
                     self.stdout.flush()
+                elif method == "studio_claim":
+                    result = self.fleet.studio_claim(session, params, PROFILE["id"], self._studio_transfer_state)
                 elif method == "resume_binding":
                     result = self.fleet.resume(session, params)
                 elif method == "release_binding":
@@ -561,6 +589,13 @@ class Bridge:
             response["receipt"] = {"operation_id": op, "replayed": replay, "retentionSeconds": int(CACHE_TTL), "durable": False}
         return response
 
+    def _studio_transfer_state(self):
+        if self.control or self.pending or self.last_browser_status.get("recovery"):
+            raise CoordinationError("CONTROL_BUSY", "Wait for the current writer and pending browser work to finish")
+        if has_unsettled_export(self.document_id):
+            raise CoordinationError("EXPORT_STILL_PENDING", "Finish or reconcile this document's existing export before handoff")
+        return self.coordinator.status(self.document_id)
+
     def _expire_control(self, now):
         if self.control and self.control.inflight == 0 and now - self.control.renewed >= CONTROL_TTL:
             self.coordinator.release(self.control.coordinator_lease)
@@ -577,7 +612,7 @@ class Bridge:
                 "expiresInSeconds": max(0, int(CONTROL_TTL - (now - self.control.renewed))),
                 "idleTimeoutSeconds": int(CONTROL_TTL)}
 
-    def _check_control(self, session, token, now):
+    def _check_control(self, session, token, now, *, releasing=False):
         if session != self.session_id:
             return error("SESSION_MISMATCH", "Control belongs to the currently attached Google Vids session only")
         if not self.control:
@@ -586,6 +621,10 @@ class Bridge:
             return error("CONTROL_BUSY", "This Vids session is controlled by another task; do not override it")
         if session != self.control.session_id:
             return error("SESSION_MISMATCH", "Control token belongs to a different attached session")
+        if self.control.studio and not releasing:
+            from studio import studio_session_allowed
+            if not studio_session_allowed(self.fleet, session, self.document_id):
+                return error("STUDIO_NOT_AUTHORIZED", "Studio no longer allows access to this session")
         self.coordinator.authorize(self.control.coordinator_lease)
         self.control.renewed = now
         return None
@@ -594,21 +633,22 @@ class Bridge:
         if session != self.session_id or self.session_id is None:
             return error("SESSION_MISMATCH", "Use the current attached sessionId from vids_status")
         if method == "acquire_control":
+            studio = False
             if self.fleet:
                 if params.get("expectedDocumentId") != self.document_id:
                     return error("DOCUMENT_CHANGED", "Writer acquisition must name the exact assigned document")
-                self.fleet.authorize(session, params)
+                studio = self.fleet.authorize(session, params, acquiring=True).get("studio", False)
             label = params.get("ownerLabel")
             if not isinstance(label, str) or not 1 <= len(label.strip()) <= 120:
                 raise ValueError("ownerLabel must be 1..120 nonblank characters")
             if self.control:
                 return error("CONTROL_BUSY", "This Vids session is controlled by another task; wait for release or idle expiry")
             lease = self.coordinator.acquire(self.document_id, PROFILE["id"], session, label.strip())
-            self.control = ControlLease(session, secrets.token_urlsafe(32), label.strip(), renewed=now, coordinator_lease=lease)
+            self.control = ControlLease(session, secrets.token_urlsafe(32), label.strip(), renewed=now, coordinator_lease=lease, studio=studio)
             return {"ok": True, "result": {"controlToken": self.control.token,
                     "sessionId": session, "ownerLabel": self.control.owner_label,
                     "idleTimeoutSeconds": int(CONTROL_TTL), "mode": lease.mode, "generation": lease.generation}}
-        denied = self._check_control(session, token, now)
+        denied = self._check_control(session, token, now, releasing=method == "release_control")
         if denied:
             return denied
         if method == "renew_control":
@@ -825,6 +865,18 @@ def main():
         first = None
         if args.socket is None:
             first = read_native(sys.stdin.buffer)
+            if first.get("v") == EXTENSION_PROTOCOL and first.get("type") == "studio_hello":
+                bridge.extension_runtime = (first.get("runtime") or {}).get("extension")
+                if not bridge._extension_compatible():
+                    raise ValueError("Studio requires matching extension and native host builds")
+                from studio import serve
+
+                def write_studio(message):
+                    sys.stdout.buffer.write(encode_native(message))
+                    sys.stdout.buffer.flush()
+
+                serve(PROFILE["id"], first, lambda: read_native(sys.stdin.buffer), write_studio)
+                return 0
             if first.get("v") != EXTENSION_PROTOCOL or first.get("type") != "hello":
                 raise ValueError("The first native message must be a compatible hello")
             if isinstance(first.get("fleet"), dict):

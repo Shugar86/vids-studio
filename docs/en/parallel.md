@@ -16,6 +16,12 @@ flowchart LR
     E --> V[Shared MP4 verification queue]
 ```
 
+## Studio mode
+
+The Studio lets local agents open enrolled videos, start episodes and take over a settled Studio assignment. Enable it once for the desired client profile. From that installation run `python3 native/studio.py enable --profile codex --document DOCUMENT_ID --allow-create` (use `claude` in the Claude installation). Enable Studio in the extension popup and grant the Google Docs site permission. The broker checks the document allowlist independently. New episodes it creates are enrolled automatically. The popup switch stops further assignments; `python3 native/studio.py disable --profile codex` disables the local policy.
+
+Use `vids_studio_open(documentId, requestId)` for an enrolled video, or `vids_studio_create(requestId)` for a new episode. Save a fresh request UUID before each intended operation. Poll with that same UUID until the receipt is ready. Pass its document and session to `vids_studio_claim` with the task’s own binding credentials and intent UUID. Use normal acquire/observe/edit/release tools afterward. To hand off, the first client settles its work and releases control. The second claims the same document with its own credentials; an active control lease or a manual binding remains protected. After an interrupted creation, recover its receipt before starting another episode.
+
 ## Connect 5–10 videos
 
 1. Update **all three layers** of the selected profile from one build: MCP, native host and extension. For two clients, build both profiles from the same canonical source. Reload the extension card during a suitable pause; reconnecting alone does not load new JavaScript. Do not interrupt another task's unsettled command.

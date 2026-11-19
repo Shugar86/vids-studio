@@ -11,6 +11,9 @@
     "storage",
     "downloads"
   ],
+  "optional_host_permissions": [
+    "https://docs.google.com/*"
+  ],
   "background": {
     "service_worker": "background.js",
     "type": "module"

@@ -4,6 +4,8 @@
 
 Vids Studio is a local bridge with an explicitly attached Google Vids tab. Its Chrome extension uses the debugger API, Native Messaging, storage, and downloads permissions. These are meaningful capabilities; read [the architecture and data flow](docs/en/architecture.md) before installing.
 
+Studio mode requires separate local enrollment and a browser opt-in. The optional Google Docs host permission is site-wide in Chrome. The bridge limits automated opening to enrolled Google Vids document IDs and records new IDs from its own episode creation requests.
+
 Security fixes target the latest published version. Version 0.2.0 is a preview. There is no response-time or maintenance SLA.
 
 To report a vulnerability, use [GitHub private vulnerability reporting](https://github.com/Shugar86/vids-studio/security/advisories/new). Include the affected version, client profile, a minimal reproduction using a synthetic document, expected boundary, and observed result. Do not post exploitation details in a public issue while a private report is being assessed.
@@ -15,6 +17,8 @@ The local boundary is the same OS user. This software is not a sandbox against a
 ## Русский
 
 Vids Studio — локальный мост к явно подключённой вкладке Google Vids. Расширение Chrome использует debugger API, Native Messaging, storage и downloads. Перед установкой прочитайте [описание архитектуры и движения данных](docs/ru/architecture.md).
+
+Режим студии требует локального разрешения и включения в браузере. Chrome выдаёт разрешение на весь сайт Google Docs. Мост ограничивает автоматическое открытие разрешёнными ID роликов Google Vids и регистрирует новые ID из собственных запросов создания выпусков.
 
 Исправления безопасности предназначены для последней опубликованной версии. Версия 0.2.0 имеет статус preview. Гарантированного срока ответа и обслуживания нет.
 

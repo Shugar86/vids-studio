@@ -29,7 +29,7 @@ Vids Studio связывает Codex или Claude Code с явно подклю
 
 ### Что нельзя нарушать
 
-- Только явно подключённый документ; без автоматического подключения, системного ввода, активации окна, clipboard, cookies или произвольного исполнения в браузере.
+- Ручная привязка или явно включённая студия для зарегистрированного либо создаваемого по запросу документа. Запрещены системный ввод, активации окна, clipboard, cookies или произвольного исполнения в браузере.
 - Сохраняйте привязку к профилю, сессии и документу, свежесть snapshots, проверку capabilities и общее владение документом. Используйте собственный control token; не обходите `CONTROL_BUSY`.
 - Не повторяйте мутацию с неизвестным исходом. Смерть процесса или истечение таймера не доказывают fencing. Восстановление требует предусмотренной протоколом проверки и новых полномочий управления.
 - Не ослабляйте guards или assertions ради зелёного теста. Проверки браузера запускаются с временными профилями и локальными фикстурами; живой Chrome пользователя не является тестовым стендом.
@@ -75,7 +75,7 @@ The builder generates `profile.json`, `extension/profile.js` and `build-manifest
 
 ### Required invariants
 
-- Use only an explicitly attached document. No automatic attachment, OS input, window activation, clipboard, cookies or arbitrary browser execution.
+- Use manual pairing or an explicitly enabled Studio for an enrolled document or requested new episode. No OS input, window activation, clipboard, cookies or arbitrary browser execution.
 - Preserve profile/session/document binding, fresh snapshots, capability checks and shared document ownership. Use your own control token; do not bypass `CONTROL_BUSY`.
 - Never replay a mutation with an unknown outcome. Process death or a timer is not proof of fencing. Recovery requires protocol-defined reconciliation and fresh control authority.
 - Never weaken guards or assertions to pass a check. Browser tests use disposable profiles and local fixtures; the user's live Chrome is not a test environment.

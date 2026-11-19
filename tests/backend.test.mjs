@@ -165,8 +165,8 @@ test('official MCP stdio client discovers tools and receives offline status', as
   try {
     await client.connect(transport);
     const {tools} = await client.listTools();
-    assert.equal(tools.length, 24);
-    for (const name of ['list_sessions', 'claim_attachment', 'binding_status', 'resume_binding', 'release_binding']) assert.ok(tools.some(tool => tool.name === `vids_${name}`));
+    assert.equal(tools.length, 27);
+    for (const name of ['list_sessions', 'claim_attachment', 'binding_status', 'resume_binding', 'release_binding', 'studio_create', 'studio_open', 'studio_claim']) assert.ok(tools.some(tool => tool.name === `vids_${name}`));
     const claim = tools.find(tool => tool.name === 'vids_claim_attachment');
     for (const field of ['sessionId', 'expectedDocumentId', 'pairingTicket', 'bindingId', 'bindingToken', 'intentId']) assert.ok(claim.inputSchema.required.includes(field));
     for (const name of ['start', 'status', 'result', 'cancel']) assert.ok(tools.some(tool => tool.name === `vids_job_${name}`));

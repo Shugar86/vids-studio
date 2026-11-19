@@ -37,7 +37,7 @@ A valid source build does not prove those files are loaded. An old extension ser
 | `storage` | Attachment metadata and bounded receipts confirming an old debugger was detached |
 | `downloads` | Correlate and inspect a specifically triggered export download |
 
-The code validates the exact Vids document before operations and revokes its session when the target changes. It does not enumerate other tabs, navigate to another document automatically, read cookies/passwords, or use OS input. Keyboard shortcuts for the OS, browser and clipboard are blocked. The declared debugger permission itself is broader than the implementation's policy; it should not be mistaken for a browser-enforced document-only permission.
+The code validates the exact Vids document before operations and revokes its session when the target changes. Manual pairing addresses its selected tab. An enabled Studio may find a tab by the enrolled document URL or open its own background tab for that document or a requested new episode. The bridge does not read cookies or passwords or use OS input. Keyboard shortcuts for the OS, browser and clipboard are blocked. The declared debugger permission itself is broader than the implementation's policy; it should not be mistaken for a browser-enforced document-only permission.
 
 Uploads use a verified file input or an intercepted chooser in the attached target. Cross-origin or out-of-process iframe targets are not silently adopted. The export watcher queries only its matched numeric download ID; it does not scan general download history.
 

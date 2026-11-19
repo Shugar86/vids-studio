@@ -96,7 +96,7 @@ async function fixture(t, {unknownTrigger = false} = {}) {
     await new Promise(resolve => server.close(resolve));
     await rm(directory, {recursive: true, force: true});
   });
-  return {directory, connect, tool, args, calls, downloadEntered, downloadRelease};
+  return {directory, env, connect, tool, args, calls, downloadEntered, downloadRelease};
 }
 
 const platform = {skip: process.platform === 'win32' ? 'POSIX private socket integration; Windows transport has dedicated smoke tests' : false, timeout: 30000};
@@ -116,6 +116,9 @@ test('detached export survives actual MCP parent exit, rejects unauthorized reco
   const access = {jobId: f.args.jobId, jobToken: f.args.jobToken};
   const living = await f.tool(replacement.client, 'status', access);
   assert.equal(living.value.state, 'waiting');
+  const active = await f.tool(replacement.client, 'cancel', {...access,
+    acknowledgeFenced: {evidence: 'Attempt to abandon the currently running fixture.'}});
+  assert.equal(active.value.error.code, 'FENCED_RECOVERY_UNAVAILABLE');
   assert.equal(living.value.runner.freshness, 'recent_heartbeat');
   const before = f.calls.length;
   const wrong = await f.tool(replacement.client, 'status', {...access, jobToken: randomBytes(32).toString('base64url')});
@@ -163,5 +166,36 @@ test('restarted MCP returns the same unknown export receipt without replaying it
   assert.equal(f.calls.length, before, 'same intent returns existing durable evidence without any bridge call');
   assert.equal(f.calls.filter(call => call.method === 'export_trigger').length, 1);
   assert.equal(new Set(f.calls.filter(call => call.operation_id).map(call => call.operation_id)).size, 3);
+  const recover = {...access, acknowledgeFenced: {evidence: 'Fixture verified the prior download manually.'}};
+  const missing = await f.tool(replacement.client, 'cancel', recover);
+  assert.equal(missing.value.error.code, 'FENCED_RECOVERY_UNVERIFIED');
+  const wrong = await f.tool(replacement.client, 'cancel', {...recover, jobToken: randomBytes(32).toString('hex')});
+  assert.equal(wrong.value.error.code, 'JOB_NOT_FOUND');
+
+  function publishFixtureState(fenced) {
+    const probe = spawnSync(process.env.VIDS_STUDIO_PYTHON || 'python3', ['-c',
+      `from fleet import FleetRegistry
+import sys, uuid
+s, doc, profile, mode = sys.argv[1:]
+r = FleetRegistry()
+if mode == 'register':
+    r.register(s, profile, doc, str(uuid.uuid4()), '/fixture', 't'*40, {})
+else:
+    r.record_fences(profile, [{"fenced": True, "sessionId": s, "profileId": profile, "documentId": doc}])
+`, f.args.sessionId, f.args.documentId, PROFILE.id, fenced ? 'fence' : 'register'],
+      {env: {...f.env, PYTHONPATH: join(root, 'native')}});
+    assert.equal(probe.status, 0, String(probe.stderr));
+  }
+  publishFixtureState(false);
+  const attached = await f.tool(replacement.client, 'cancel', recover);
+  assert.equal(attached.value.error.code, 'FENCED_RECOVERY_UNVERIFIED');
+  publishFixtureState(true);
+  const stopped = await f.tool(replacement.client, 'cancel', recover);
+  assert.equal(stopped.value.state, 'cancelled', JSON.stringify(stopped.value));
+  assert.equal(stopped.value.cancellation, 'intent_abandoned_external_export_outcome_still_unknown');
+  assert.equal(stopped.value.evidence.at(-1).kind, 'operator_acknowledged_fenced_export');
+  assert.deepEqual(stopped.value.receipts, unresolved.receipts);
+  assert.deepEqual((await f.tool(replacement.client, 'cancel', recover)).value.evidence, stopped.value.evidence);
+  assert.equal(f.calls.length, before, 'abandonment cannot enter either browser session or replay any export action');
   await replacement.close();
 });

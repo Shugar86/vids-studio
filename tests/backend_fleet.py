@@ -4,9 +4,11 @@ import importlib.util
 import io
 import json
 import os
+from contextlib import closing
 from pathlib import Path
 import secrets
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -14,6 +16,7 @@ import threading
 import time
 import unittest
 import uuid
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("fleet_bridge_fixture", ROOT / "native/bridge.py")
@@ -70,7 +73,7 @@ class FleetTests(unittest.TestCase):
                 "intentId": str(uuid.uuid4()), "pairingTicket": ticket, "expectedDocumentId": doc,
                 "ownerLabel": "Independent test task"}
 
-    def host(self):
+    def host(self, *, claim=True):
         session = str(uuid.uuid4())
         output = Output()
         host = bridge.Bridge(self.root / "sessions" / (session + ".sock"), output,
@@ -83,6 +86,8 @@ class FleetTests(unittest.TestCase):
         host.enable_fleet(hello, self.fleet)
         self.hosts.append(host)
         params = self.claim_params(session, hello["fleet"]["pairingTicket"])
+        if not claim:
+            return host, None, params
         self.assertTrue(host.request(self.request(host, "claim_attachment", params))["ok"])
         acquired = host.request(self.request(host, "acquire_control", params))
         self.assertTrue(acquired["ok"], acquired)
@@ -141,6 +146,63 @@ class FleetTests(unittest.TestCase):
         with self.assertRaises(CoordinationError) as denied:
             self.fleet.claim(second, self.claim_params(second, ticket2))
         self.assertEqual(denied.exception.code, "DOCUMENT_ALREADY_BOUND")
+
+    def test_studio_protects_legacy_exports_and_retired_claims(self):
+        from studio import StudioWorker, configure, request
+        profile = bridge.PROFILE["id"]
+        with patch.dict(os.environ, {"XDG_STATE_HOME": str(self.root / "state")}):
+            host, _, manual = self.host(claim=False)
+            session, doc = host.session_id, host.document_id
+            configure(self.fleet, profile, True, doc)
+            browser = next(row["browserInstanceId"] for row in self.fleet.snapshot()["sessions"] if row["sessionId"] == session)
+            worker = StudioWorker(self.fleet, profile, browser)
+            def open_studio():
+                rid = str(uuid.uuid4())
+                request(self.fleet, dict(requestId=rid, profileId=profile, action="open", documentId=doc))
+                worker.next()
+                worker.finish(dict(type="studio_result", ok=True, requestId=rid, result=dict(sessionId=session, documentId=doc)))
+
+            def call(method, params=None, token=None):
+                return host.request(self.request(host, method, params, token))
+
+            open_studio()
+            self.assertTrue(call("claim_attachment", manual)["ok"])
+            token = call("acquire_control", manual)["result"]["controlToken"]
+            first, second = [self.claim_params(session, None) for _ in range(2)]
+            for params in (first, second):
+                del params["pairingTicket"]
+            self.assertEqual(call("studio_claim", first)["error"]["code"], "DOCUMENT_ALREADY_BOUND")
+            self.assertTrue(call("release_control", token=token)["ok"])
+            self.assertTrue(call("release_binding", manual)["ok"])
+
+            path = self.root / "state" / "vids-studio-jobs" / profile / "jobs.sqlite"
+            path.parent.mkdir(parents=True, mode=0o700)
+            with closing(sqlite3.connect(path)) as jobs, jobs:
+                path.chmod(0o600)
+                jobs.execute("CREATE TABLE jobs(document TEXT, state TEXT)")
+                jobs.execute("INSERT INTO jobs VALUES(?, 'needs_reconciliation')", (doc,))
+                jobs.commit()
+                self.assertEqual(call("studio_claim", first)["error"]["code"], "EXPORT_STILL_PENDING")
+                jobs.execute("UPDATE jobs SET state='cancelled'")
+            self.assertTrue(call("studio_claim", first)["ok"])
+            self.assertTrue(call("studio_claim", first)["ok"])
+            self.assertEqual(call("studio_claim", second)["error"]["code"], "CONTROL_BUSY")
+            writer = call("acquire_control", first)["result"]["controlToken"]
+            self.assertEqual(call("studio_claim", second)["error"]["code"], "CONTROL_BUSY")
+            configure(self.fleet, profile, False)
+            self.assertEqual(call("renew_control", token=writer)["error"]["code"], "STUDIO_NOT_AUTHORIZED")
+            self.assertTrue(call("release_control", token=writer)["ok"])
+            configure(self.fleet, profile, True, doc)
+
+            self.assertEqual(call("studio_claim", second)["error"]["code"], "STUDIO_NOT_AUTHORIZED")
+            open_studio()
+            self.fleet.admit(session, "uncertain", "click")
+            self.assertEqual(call("studio_claim", second)["error"]["code"], "CONTROL_IN_FLIGHT")
+            self.fleet.settle(session, "uncertain")
+            self.assertTrue(call("studio_claim", second)["ok"])
+            self.assertEqual(call("release_binding", first)["error"]["code"], "BINDING_REQUIRED")
+            self.assertEqual(call("studio_claim", first)["error"]["code"], "BINDING_RETIRED")
+            self.assertFalse(call("release_binding", second)["result"]["requiresNewPairing"])
 
     def test_writer_expiry_does_not_transfer_task_binding(self):
         host, token, params = self.host()

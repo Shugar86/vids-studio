@@ -165,10 +165,47 @@ export class ExportJobs {
     return publicJob(job);
   }
   result(args) { const job = this.status(args); requireValue(job.state === 'succeeded' && job.result, 'JOB_RESULT_NOT_READY', 'No successfully completed result is available for this job.'); return {jobId: job.id, ...job.result}; }
-  cancel({jobId, jobToken, acknowledgeUnknown}) {
+  cancel({jobId, jobToken, acknowledgeUnknown, acknowledgeFenced}) {
     const stored = this.store.authorized(jobId, jobToken);
+    if (acknowledgeFenced) {
+      requireValue(!acknowledgeUnknown, 'INVALID_ARGUMENT', 'Choose one recovery route.');
+      return this.abandonFenced({jobId, jobToken}, stored, acknowledgeFenced);
+    }
     if (acknowledgeUnknown) return this.acknowledge({jobId, jobToken}, stored, acknowledgeUnknown);
     return publicJob(this.store.requestCancel(jobId, jobToken));
+  }
+  async abandonFenced(access, prior, {evidence}) {
+    requireValue(typeof evidence === 'string' && evidence.trim().length >= 16 && evidence.length <= 1024,
+      'RECOVERY_EVIDENCE_REQUIRED', 'Describe the evidence checked before abandoning the local export intent.');
+    if (prior.state === 'cancelled' && prior.stage === 'fenced_intent_abandoned') return publicJob(prior);
+    // With triggerSent=true, 'stopped' is the last durable action in the
+    // original run() catch. No native release or further browser call follows.
+    // Never infer a stopped runner from an expired heartbeat or a display stage.
+    requireValue(!this.active.has(prior.id) && prior.schemaVersion === 1 && prior.profileId === this.profile.id &&
+      prior.kind === 'export_mp4' && prior.state === 'needs_reconciliation' && prior.stage === 'stopped' &&
+      prior.runnerEpoch === 0 && prior.triggerSent === true && prior.issue?.noReplay === true &&
+      prior.runner?.kind === 'detached' && typeof prior.sessionId === 'string' && validId(prior.documentId),
+      'FENCED_RECOVERY_UNAVAILABLE', 'Fenced abandonment requires a stopped original detached export with a recorded trigger.');
+    const {result: fleet} = await this.call('list_sessions', {});
+    const match = (fleet?.sessions || []).filter(row => row.sessionId === prior.sessionId && row.documentId === prior.documentId &&
+      row.profileId === prior.profileId);
+    requireValue(fleet?.profileId === prior.profileId && match.length === 1 && match[0].state === 'fenced' &&
+      match[0].pending === 0 && match[0].recovery === null, 'FENCED_RECOVERY_UNVERIFIED',
+      'Fresh fleet evidence must confirm that the original attachment is fenced and has no pending work.');
+    const result = this.store.change(access.jobId, access.jobToken, current => {
+      // The fence check is asynchronous. Atomically reject intervening starts
+      // of recovery or any other row change; advance the epoch against late saves.
+      requireValue(JSON.stringify(current) === JSON.stringify(prior), 'JOB_RECOVERY_CONFLICT',
+        'The export changed during fence verification. Inspect the new state.');
+      current.instance = this.instance;
+      current.runnerEpoch++;
+      current.state = 'cancelled'; current.stage = 'fenced_intent_abandoned'; current.cancelRequested = true;
+      current.cancellation = 'intent_abandoned_external_export_outcome_still_unknown';
+      current.evidence.push({kind: 'operator_acknowledged_fenced_export', evidence: evidence.trim(),
+        sessionId: prior.sessionId, documentId: prior.documentId, profileId: prior.profileId,
+        at: new Date(this.now()).toISOString()});
+    });
+    return publicJob(result);
   }
   async recoveryAuth(job, auth, {sameSession = false} = {}) {
     requireValue(typeof auth?.controlToken === 'string' && auth.controlToken.length >= 32 && typeof auth.sessionId === 'string', 'INVALID_ARGUMENT', 'Recovery requires this task’s current native writer lease.');
@@ -233,13 +270,13 @@ export function registerJobTools(server, {z, bridgeRequest, PROFILE, directory =
   const definitions = {
     start: {jobId: z.string().uuid(), jobToken: z.string().min(32).max(128), kind: z.literal('export_mp4'), intentId: z.string().uuid(), documentId: z.string().min(8).max(128), sessionId: z.string().min(1).max(128), controlToken: z.string().min(32).max(128), automaticDownload: z.object({confirmed: z.literal(true), checkedAt: z.string().datetime(), source: z.string().min(8).max(256)}).strict()},
     status: {...access, inspectDownload: z.object({sessionId: z.string().min(1).max(128), controlToken: z.string().min(32).max(128)}).strict().optional()}, result: access,
-    cancel: {...access, acknowledgeUnknown: z.object({sessionId: z.string().min(1).max(128), controlToken: z.string().min(32).max(128), evidence: z.string().min(16).max(1024)}).strict().optional()},
+    cancel: {...access, acknowledgeFenced: z.object({evidence: z.string().trim().min(16).max(1024)}).strict().optional(), acknowledgeUnknown: z.object({sessionId: z.string().min(1).max(128), controlToken: z.string().min(32).max(128), evidence: z.string().min(16).max(1024)}).strict().optional()},
   };
   const descriptions = {
     start: 'Start one typed export_mp4 job for the currently attached Google Vids document with this task’s write lease. The runner uses the supplied control lease until download observation finishes: do not release/reacquire it or edit this document while the job runs. Poll job_status; use local preparation during the wait. Requires a fresh explicit attestation that this profile automatically saves downloads without a system Save As dialog. Uses observed English File/Download/MP4 menu targets, not guessed clicks. Generate a UUID jobId and random 32-byte base64url jobToken and retain both before calling. Repeating identical arguments with that capability only returns the existing status. Never replay an unknown intent.',
     status: 'Read only this job’s durable stages, immutable action outcomes and later evidence using its jobToken. Optional inspectDownload accepts and consumes only this owner’s newly acquired writer lease for the original session/document, observes the existing watch once, and may verify an already-completed file after releasing the lease. It never replays an action.',
     result: 'Return the job’s verified local MP4 path, SHA-256, actual duration/dimensions/streams and download provenance. Technical verification does not claim listening, movement review or subtitle accuracy.',
-    cancel: 'Request stopping only this job’s further steps. Queued jobs can be canceled; an already-sent Google export or browser download is not canceled by this request. Optional acknowledgeUnknown requires this owner’s newly acquired writer lease for the exact document plus explicit checked evidence; it abandons the old intent without claiming the external export was canceled. This cannot clear an armed browser watch: EXPORT_STILL_PENDING keeps the intent unresolved. A new intent requires a clear browser preflight.',
+    cancel: 'Request stopping only this job’s further steps. Queued jobs can be canceled; an already-sent Google export or browser download is not canceled by this request. Optional acknowledgeUnknown requires this owner’s newly acquired writer lease for the exact document plus explicit checked evidence; it abandons the old intent without claiming the external export was canceled. This cannot clear an armed browser watch: EXPORT_STILL_PENDING keeps the intent unresolved. A new intent requires a clear browser preflight. For a stopped original detached job whose exact original attachment is confirmed fenced, acknowledgeFenced with evidence abandons only this owner’s local intent without a new control lease. The external outcome stays unknown.',
   };
   for (const [name, schema] of Object.entries(definitions)) server.registerTool(`vids_job_${name}`, {description: descriptions[name], inputSchema: schema, annotations: {readOnlyHint: name === 'result', destructiveHint: name === 'start', idempotentHint: name !== 'start', openWorldHint: name === 'start'}}, async args => {
     try { return {content: [{type: 'text', text: JSON.stringify(await service()[name](args), null, 2)}]}; }

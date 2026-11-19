@@ -9,7 +9,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {chromium} from 'playwright';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export async function launchFleetFixture({count = 10} = {}) {
+export async function launchFleetFixture({count = 10, studio = false} = {}) {
   const temporary = await mkdtemp(join(tmpdir(), 'vids-fleet-'));
   const extension = join(temporary, 'extension'), profile = join(temporary, 'profile');
   let browser, child, exit;
@@ -26,9 +26,14 @@ export async function launchFleetFixture({count = 10} = {}) {
     await cp(join(root,'extension'),extension,{recursive:true});
     const manifest = JSON.parse(await readFile(join(extension,'manifest.json'),'utf8'));
     manifest.permissions.push('tabs'); // Fixture substitute for popup activeTab grant.
+    if (studio) {
+      manifest.host_permissions = [...(manifest.host_permissions || []), 'https://docs.google.com/*'];
+      delete manifest.optional_host_permissions;
+    }
     await writeFile(join(extension,'manifest.json'),JSON.stringify(manifest));
     await writeFile(join(extension,'background.js'), `
       import {createFleetDriver} from './fleet.js';
+      import {createStudioConnection} from './studio.js';
       globalThis.fixturePorts = [];
       globalThis.fixtureHold = null;
       globalThis.fixtureDeliver = (id, message) => { const port=fixturePorts[id]; if(!port||port.closed)throw new Error('Port closed'); for(const fn of port.receivers)fn(message); };
@@ -53,6 +58,18 @@ export async function launchFleetFixture({count = 10} = {}) {
       };
       globalThis.fixtureFleet=createFleetDriver({debugger:debuggerApi,tabs:chrome.tabs,storage:chrome.storage,
         action:chrome.action,downloads:chrome.downloads,runtime:native});
+      // Stage background targets locally until Playwright owns their navigation interception.
+      globalThis.fixtureNavigation = new Map();
+      const studioTabs = {
+        get: id => chrome.tabs.get(id), query: options => chrome.tabs.query(options),
+        async create({url,active}) {
+          const marker = 'about:blank#studio-fixture-' + crypto.randomUUID();
+          fixtureNavigation.set(marker,url);
+          return chrome.tabs.create({url:marker,active});
+        }
+      };
+      globalThis.fixtureStudio=createStudioConnection({runtime:native, tabs:studioTabs,
+        storage:chrome.storage, permissions:chrome.permissions}, fixtureFleet);
       chrome.debugger.onEvent.addListener(fixtureFleet.onDebuggerEvent);
       chrome.debugger.onDetach.addListener(fixtureFleet.onDebuggerDetach);
       chrome.tabs.onUpdated.addListener(fixtureFleet.onTabUpdated);
@@ -61,6 +78,7 @@ export async function launchFleetFixture({count = 10} = {}) {
     child=spawn(chromium.executablePath(),[
       '--no-sandbox','--headless=new','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0',
       '--no-first-run','--no-default-browser-check','--window-size=900,700','--disable-background-networking',
+      '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost',
       `--user-data-dir=${profile}`,`--disable-extensions-except=${extension}`,`--load-extension=${extension}`,'about:blank',
     ],{stdio:['ignore','ignore','pipe']});
     exit=new Promise(resolve=>child.once('exit',resolve));let stderr='';
@@ -87,6 +105,20 @@ export async function launchFleetFixture({count = 10} = {}) {
     });
     const predicate=worker=>worker.url().endsWith('/background.js');
     const worker=context.serviceWorkers().find(predicate)??await context.waitForEvent('serviceworker',{predicate,timeout:10000});
+    if (studio) {
+      context.on('page', async page => {
+        // An externally created Chrome tab initially has no Playwright page route.
+        try {
+          await page.waitForURL(url => url.href.startsWith('about:blank#studio-fixture-'), {timeout:3000});
+          const url = await worker.evaluate(marker => {
+            const url = fixtureNavigation.get(marker);
+            fixtureNavigation.delete(marker);
+            return url;
+          }, page.url());
+          if (url) await page.goto(url, {timeout:5000});
+        } catch { /* Unrelated tabs and fixture teardown are expected. */ }
+      });
+    }
     const pages=[];
     for(const url of urls){const page=await context.newPage();await page.goto(url);pages.push(page);}
     const cover=await context.newPage();await cover.goto(coverUrl);

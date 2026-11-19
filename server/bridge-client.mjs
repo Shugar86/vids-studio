@@ -106,7 +106,7 @@ export async function bridgeRequest(method, args = {}, options = {}) {
     try {
       const fleet = await listSessions();
       if (fleet.sessions.length) return {ok: true, result: {...fleet, fleet: true, attached: false,
-        selectionRequired: true, nextStep: 'Choose the exact document authorized for this chat. Claim its pairing ticket, then pass its sessionId explicitly to every tool. No active tab is selected automatically.'}};
+        selectionRequired: true, nextStep: 'Choose the exact document authorized for this chat. Use studio_open and studio_claim for an enrolled Studio document, or claim its manual pairing ticket. Pass the exact sessionId to every tool. No active tab is selected automatically.'}};
     } catch (error) { return failure(error.code || 'FLEET_UNAVAILABLE', error.message); }
   }
   return transportRequest(method, args, options);
@@ -114,7 +114,7 @@ export async function bridgeRequest(method, args = {}, options = {}) {
 
 async function transportRequest(method, args = {}, options = {}) {
   const {sessionId, operation_id, controlToken, ...params} = args;
-  const mutating = MUTATIONS.has(method) || ['acquire_control', 'renew_control', 'release_control', 'reconcile_control', 'claim_attachment', 'resume_binding', 'release_binding'].includes(method);
+  const mutating = MUTATIONS.has(method) || ['acquire_control', 'renew_control', 'release_control', 'reconcile_control', 'studio_claim', 'claim_attachment', 'resume_binding', 'release_binding'].includes(method);
   const id = randomUUID();
   const request = {v: LOCAL_PROTOCOL, type: 'request', id, method, params, client: MCP_RUNTIME};
   if (sessionId !== undefined) request.sessionId = sessionId;

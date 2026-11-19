@@ -2,6 +2,12 @@
 
 Each task owns one explicitly assigned document. Agents can work concurrently in different documents; discovering an attachment does not grant ownership.
 
+The Studio lets local agents open enrolled videos, start episodes and take over a settled Studio assignment. Enable it once for the desired client profile. From that installation run `python3 native/studio.py enable --profile codex --document DOCUMENT_ID --allow-create` (use `claude` in the Claude installation). Enable Studio in the extension popup and grant the Google Docs site permission. The broker checks the document allowlist independently. New episodes it creates are enrolled automatically. The popup switch stops further assignments; `python3 native/studio.py disable --profile codex` disables the local policy.
+
+Use `vids_studio_open(documentId, requestId)` for an enrolled video, or `vids_studio_create(requestId)` for a new episode. Save a fresh request UUID before each intended operation. Poll with that same UUID until the receipt is ready. Pass its document and session to `vids_studio_claim` with the task’s own binding credentials and intent UUID. Use normal acquire/observe/edit/release tools afterward. To hand off, the first client settles its work and releases control. The second claims the same document with its own credentials; an active control lease or a manual binding remains protected. After an interrupted creation, recover its receipt before starting another episode.
+
+### Manual pairing
+
 1. The user attaches the intended tab through the correct profile's popup and gives its one-time pairing code to this chat. `vids_list_sessions` lists only published attachments for this profile. Match the exact document ID from the task; never select the first, free or active tab.
 2. Before `vids_claim_attachment`, generate and privately retain `bindingId` and `intentId` (UUIDs), and `bindingToken` (32 random bytes encoded as base64url). Supply these, the exact `sessionId`, `expectedDocumentId`, `pairingTicket` and a clear `ownerLabel`. An identical claim can recover a missing receipt; a new identity cannot replace an owner.
 3. Supply your binding credentials, exact document and session to `vids_acquire_control`. Use its `controlToken` for all observations and actions. A `snapshotId` and nodeRef belong only to the session and state that created them.

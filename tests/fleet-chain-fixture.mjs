@@ -19,7 +19,7 @@ const frame = message => {
   return Buffer.concat([header, data]);
 };
 
-export async function launchFullChainFixture({count = 10, connectClients = true} = {}) {
+export async function launchFullChainFixture({count = 10, connectClients = true, studio = false} = {}) {
   const temporary = await mkdtemp(join(tmpdir(), 'vids-chain-'));
   await chmod(temporary, 0o700);
   const env = {...process.env, PYTHONUNBUFFERED:'1',
@@ -51,10 +51,11 @@ export async function launchFullChainFixture({count = 10, connectClients = true}
   }
   function startPort(port) {
     const hello = port.messages[0];
-    if (!hello || hello.type !== 'hello' || !hello.fleet) throw new Error('Fleet port must begin with its own hello');
+    if (!(hello?.type === 'hello' && hello.fleet) && !(studio && hello?.type === 'studio_hello'))
+      throw new Error('Native port must begin with a supported hello');
     const python = env.VIDS_STUDIO_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
     const child = spawn(python,[join(root,'native/bridge.py')],{cwd:root,env,stdio:['pipe','pipe','pipe']});
-    const entry = {id:port.id,sessionId:hello.status.sessionId,child,delivery:Promise.resolve(),stderr:'',incoming:Buffer.alloc(0)};
+    const entry = {id:port.id,sessionId:hello.status?.sessionId,child,delivery:Promise.resolve(),stderr:'',incoming:Buffer.alloc(0)};
     // 'close' also fires when spawning fails; 'exit' does not.
     entry.exited = new Promise(resolve => child.once('close',(code,signal)=>{
       if (!closing && !entry.ended) fail(new Error(`Native fixture host exited (${code ?? signal}): ${entry.stderr}`));
@@ -100,7 +101,7 @@ export async function launchFullChainFixture({count = 10, connectClients = true}
     return client;
   }
   try {
-    browserFixture=await launchFleetFixture({count});
+    browserFixture=await launchFleetFixture({count,studio});
     await transfer();
     pump=(async()=>{
       while(!stopping){try{await transfer()}catch(error){fail(error);break}await delay(8);}

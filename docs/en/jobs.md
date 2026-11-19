@@ -195,3 +195,5 @@ event order, redirects/blob, foreign/missing referrer, ambiguity/revocation,
 unknown receipts, caller-retained lost-response recovery, fresh lease fencing,
 atomic cross-process cancellation, cancellation during verification, unsafe
 stores/media, bounded waits, and no browser replay.
+
+The owner of a stopped original export may retire its local intent with `vids_job_cancel({jobId, jobToken, acknowledgeFenced: {evidence}})`. It requires a confirmed fence for that document’s original attachment, no outstanding commands, and no later recovery attempt. The external download outcome remains unknown. This operation sends no browser input.

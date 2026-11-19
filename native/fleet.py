@@ -155,6 +155,8 @@ class FleetRegistry:
                     binding TEXT PRIMARY KEY, document TEXT UNIQUE NOT NULL,
                     session TEXT NOT NULL, capability_hash TEXT NOT NULL, intent TEXT NOT NULL,
                     owner TEXT NOT NULL, created REAL NOT NULL);
+                CREATE TABLE IF NOT EXISTS studio_claims (
+                    binding TEXT PRIMARY KEY, intent TEXT UNIQUE NOT NULL, reserve_until REAL NOT NULL);
                 CREATE TABLE IF NOT EXISTS permits (
                     session TEXT NOT NULL, request TEXT NOT NULL, class TEXT NOT NULL,
                     started REAL NOT NULL, PRIMARY KEY(session, request));
@@ -244,6 +246,8 @@ class FleetRegistry:
                 if prior["binding"] == binding and prior["session"] == session and prior["intent"] == intent and secrets.compare_digest(prior["capability_hash"], capability):
                     return self._binding_result(prior)
                 raise CoordinationError("DOCUMENT_ALREADY_BOUND", "This document is assigned to another task; expiry does not transfer it")
+            if db.execute("SELECT 1 FROM studio_claims WHERE binding=?", (binding,)).fetchone():
+                raise CoordinationError("BINDING_RETIRED", "Generate a new binding for the new assignment")
             if row["ticket_intent"] is not None:
                 raise CoordinationError("PAIRING_CONSUMED", "This pairing ticket has already been consumed")
             owner = str(params.get("ownerLabel") or "Vids task")[:120]
@@ -251,20 +255,94 @@ class FleetRegistry:
             db.execute("UPDATE sessions SET ticket_intent=? WHERE session=?", (intent, session))
             return {"bindingId": binding, "sessionId": session, "documentId": row["document"], "ownerLabel": owner}
 
+    def studio_claim(self, session, params, profile, transfer_state):
+        from studio import studio_session_allowed
+
+        binding = identifier(params.get("bindingId"))
+        intent = identifier(params.get("intentId"))
+        capability = secret_hash(params.get("bindingToken"))
+        document = params.get("expectedDocumentId")
+        owner = params.get("ownerLabel")
+        if not isinstance(owner, str) or not 1 <= len(owner.strip()) <= 120:
+            raise CoordinationError("INVALID_ARGUMENT", "A short owner label is required")
+
+        with self.transaction() as db:
+            target = db.execute("SELECT * FROM sessions WHERE session=?", (session,)).fetchone()
+            if not target or target["profile"] != profile or target["document"] != document or target["state"] != "attached":
+                raise CoordinationError("DOCUMENT_CHANGED", "Select the exact enrolled document and profile")
+            if not studio_session_allowed(self, session, document, db=db):
+                raise CoordinationError("STUDIO_NOT_AUTHORIZED", "Open this enrolled document through the studio broker")
+
+            prior = db.execute("""SELECT b.*, c.reserve_until, s.state AS old_state, s.profile AS old_profile
+                FROM bindings b JOIN sessions s ON b.session=s.session LEFT JOIN studio_claims c ON b.binding=c.binding
+                WHERE b.document=?""", (document,)).fetchone()
+            if prior and (prior["reserve_until"] is None or prior["old_profile"] != profile):
+                raise CoordinationError("DOCUMENT_ALREADY_BOUND", "The current owner must release its separate assignment")
+            same_owner = prior and prior["binding"] == binding and prior["intent"] == intent and secrets.compare_digest(prior["capability_hash"], capability)
+            if same_owner and prior["session"] == session:
+                return self._binding_result(prior)
+            if prior and prior["session"] != session and prior["old_state"] != "fenced":
+                raise CoordinationError("COORDINATOR_FENCE_REQUIRED", "Wait for confirmed debugger detach from the prior session")
+            if same_owner:
+                # Recovery for the original capability preserves pending/unknown
+                # outcomes. Coordinator acquisition still requires reconciliation.
+                db.execute("UPDATE bindings SET session=? WHERE binding=?", (session, binding))
+                return {**self._binding_result(prior), "sessionId": session}
+            if db.execute("SELECT 1 FROM studio_claims WHERE binding=? OR intent=?", (binding, intent)).fetchone():
+                raise CoordinationError("BINDING_RETIRED", "This studio claim has ended; a retry cannot take the document back")
+            if db.execute("SELECT 1 FROM bindings WHERE binding=?", (binding,)).fetchone():
+                raise CoordinationError("BINDING_MISMATCH", "Use a distinct assignment for this document")
+            if prior and prior["reserve_until"] > self.clock():
+                raise CoordinationError("CONTROL_BUSY", "The studio owner is acquiring its writer lease")
+
+            # Only evaluate unsettled-work checks for a new assignment. Retrying
+            # one's existing claim must remain possible during work/recovery.
+            coordination = transfer_state()
+            fenced = coordination.get("state") == "needs_fencing" and db.execute(
+                "SELECT 1 FROM sessions WHERE session=? AND profile=? AND document=? AND state='fenced'",
+                (coordination.get("sessionId"), profile, document)).fetchone()
+            if coordination.get("unknownOperations") or (coordination.get("state") != "available" and not fenced):
+                raise CoordinationError("CONTROL_BUSY", "Settle the current writer and its pending outcomes before studio handoff")
+            if db.execute("""SELECT 1 FROM sessions s WHERE document=? AND
+                    (recovery IS NOT NULL OR EXISTS (SELECT 1 FROM permits p WHERE p.session=s.session))
+                    AND state!='fenced'""", (document,)).fetchone():
+                raise CoordinationError("CONTROL_IN_FLIGHT", "Browser work on this document still needs settlement")
+
+            if prior:
+                db.execute("DELETE FROM bindings WHERE binding=?", (prior["binding"],))
+            # A short reservation closes the claim->acquire race between clients.
+            # Keep the claim identity after release so retries cannot resurrect it.
+            db.execute("INSERT INTO studio_claims VALUES (?,?,?)", (binding, intent, self.clock()+30))
+            db.execute("INSERT INTO bindings VALUES (?,?,?,?,?,?,?)",
+                       (binding, document, session, capability, intent, owner.strip(), self.clock()))
+            db.execute("UPDATE sessions SET ticket_intent=COALESCE(ticket_intent, ?) WHERE session=?", (intent, session))
+            return {"bindingId": binding, "sessionId": session, "documentId": document, "ownerLabel": owner.strip()}
+
     @staticmethod
     def _binding_result(row):
         return {"bindingId": row["binding"], "sessionId": row["session"], "documentId": row["document"], "ownerLabel": row["owner"]}
 
-    def authorize(self, session, params):
+    def _authorized_binding(self, db, session, params):
         binding = identifier(params.get("bindingId"))
         capability = secret_hash(params.get("bindingToken"))
+        row = db.execute("SELECT * FROM bindings WHERE binding=?", (binding,)).fetchone()
+        if not row or not secrets.compare_digest(row["capability_hash"], capability):
+            raise CoordinationError("BINDING_REQUIRED", "Use only this task's own binding capability")
+        if row["session"] != session or (params.get("expectedDocumentId") is not None and row["document"] != params["expectedDocumentId"]):
+            raise CoordinationError("BINDING_MISMATCH", "The task binding belongs to a different attachment/document")
+        return row
+
+    def authorize(self, session, params, *, acquiring=False):
         with self.transaction() as db:
-            row = db.execute("SELECT * FROM bindings WHERE binding=?", (binding,)).fetchone()
-            if not row or not secrets.compare_digest(row["capability_hash"], capability):
-                raise CoordinationError("BINDING_REQUIRED", "Use only this task's own binding capability")
-            if row["session"] != session or (params.get("expectedDocumentId") is not None and row["document"] != params["expectedDocumentId"]):
-                raise CoordinationError("BINDING_MISMATCH", "The task binding belongs to a different attachment/document")
-            return self._binding_result(row)
+            row = self._authorized_binding(db, session, params)
+            result = self._binding_result(row)
+            if acquiring and db.execute("SELECT 1 FROM studio_claims WHERE binding=?", (row["binding"],)).fetchone():
+                from studio import studio_session_allowed
+                if not studio_session_allowed(self, session, row["document"], db=db):
+                    raise CoordinationError("STUDIO_NOT_AUTHORIZED", "Studio access has been disabled")
+                db.execute("UPDATE studio_claims SET reserve_until=0 WHERE binding=?", (row["binding"],))
+                result["studio"] = True
+            return result
 
     def resume(self, session, params):
         binding = identifier(params.get("bindingId"))
@@ -274,6 +352,8 @@ class FleetRegistry:
             new = db.execute("SELECT * FROM sessions WHERE session=?", (session,)).fetchone()
             if not owner or not secrets.compare_digest(owner["capability_hash"], capability):
                 raise CoordinationError("BINDING_REQUIRED", "The original task capability is required")
+            if db.execute("SELECT 1 FROM studio_claims WHERE binding=?", (binding,)).fetchone():
+                raise CoordinationError("STUDIO_CLAIM_REQUIRED", "Resume this studio assignment through its enrolled studio profile")
             old = db.execute("SELECT * FROM sessions WHERE session=?", (owner["session"],)).fetchone()
             if not new or new["state"] != "attached" or new["document"] != owner["document"] or params.get("expectedDocumentId") != owner["document"]:
                 raise CoordinationError("DOCUMENT_CHANGED", "Resume must target the exact original document")
@@ -286,12 +366,13 @@ class FleetRegistry:
             return {**self._binding_result(owner), "sessionId": session}
 
     def release(self, session, params):
-        self.authorize(session, params)
         with self.transaction() as db:
+            self._authorized_binding(db, session, params)
             if db.execute("SELECT 1 FROM permits WHERE session=?", (session,)).fetchone():
                 raise CoordinationError("CONTROL_IN_FLIGHT", "Wait for all admitted requests to settle before releasing the binding")
+            studio = db.execute("SELECT 1 FROM studio_claims WHERE binding=?", (params["bindingId"],)).fetchone()
             db.execute("DELETE FROM bindings WHERE binding=? AND session=?", (params["bindingId"], session))
-        return {"released": True, "requiresNewPairing": True}
+        return {"released": True, "requiresNewPairing": not bool(studio)}
 
     def admit(self, session, request, method):
         category = "screenshot" if method == "screenshot" else "export" if method in ("upload", "upload_via_picker", "export_trigger") else "browser"

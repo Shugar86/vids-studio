@@ -67,6 +67,7 @@ export class DetachedExportJobs {
   }
   cancel(args) {
     this.local.store.authorized(args.jobId, args.jobToken);
+    if (args.acknowledgeFenced) return this.local.cancel(args);
     if (args.acknowledgeUnknown) return runDetachedJob({method: 'cancel', args, directory: this.options.directory});
     return publicJob(this.local.store.requestCancel(args.jobId, args.jobToken));
   }

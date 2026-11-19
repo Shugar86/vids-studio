@@ -14,6 +14,8 @@
 
 <p align="center"><a href="https://shugar86.github.io/vids-studio/">Watch the demo</a> · <a href="#start-here">Install</a> · <a href="#from-one-video-to-a-series">Series</a> · <a href="#what-you-can-do">Use cases</a> · <a href="#how-it-works">How it works</a> · <a href="docs/en/usage.md">Guide</a></p>
 
+An optional [Studio mode](docs/en/parallel.md#studio-mode) supports code-free opening, handoff between chats, and new episodes.
+
 ## Your video, still in the editor
 
 Vids Studio connects Codex or Claude Code to **the Google Vids document you choose**. Describe the audience, idea and desired result. The agent uses a creative skill to plan the video, observes the editor, makes changes and checks what happened. You keep an editable Vids project that you can continue working on yourself.
