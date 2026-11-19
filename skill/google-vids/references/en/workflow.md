@@ -35,6 +35,7 @@ different editor. An already authorized mixed workflow needs no repeated approva
   unmet earlier requirement.
 * **Images, clips or avatars:** use [generation](generation.md). A portrait,
   talking script-avatar and personal avatar are different deliverables.
+* **Animated short with a recurring character:** start with [staging the next episode](character-shorts.md). Use a viewer reference, test the difficult gesture and trace it through the downloaded MP4.
 * **A character and a moving object:** read [action and reaction](action-and-reaction.md)
   before generation: joint framing, hands, object mechanics, reaction order,
   pacing and take selection.

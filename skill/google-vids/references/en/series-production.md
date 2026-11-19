@@ -28,6 +28,8 @@ A directory in the author's project; template: [assets/series-kit/](../../assets
 
 Next to the kit keep a free-form series bible: the event principle, the hero and their behaviour, voices and lips, an anti-slop list and graphic styles.
 
+For a new script featuring a recurring character, use [staging and reviewing the gesture](character-shorts.md).
+
 ## Episode card
 
 One JSON page, the only input of the executor. Example: [example.card.json](../../assets/series-kit/example.card.json). Fields:
@@ -54,9 +56,9 @@ An error (exit 1) stops the pipeline. A warning needs the director's decision. E
 | S1 | Situation | 3 loglines + on-screen event | G1, critic: is the event visible with the sound off in the first 2 s, what changes, is the next moment wanted, truth label, no repeat of neighbours | one retry, then postpone the topic |
 | S2 | Card | `card.json` | `series_card.py` without errors; G2, a critic reads only the card: the three questions and "where viewers swipe away" | one rewrite |
 | S3 | Keyframes | 4–6 frames: event start, turn, result, ending; one sheet | G3, director: anti-slop, event readable, face, hands, caption space | change world, composition or style, not more prompt negations |
-| S4 | Sample | the `sample` beats (hook and hero moment) with voice | G4, director: 4 fps sheet and blind ASR | two attempts per take, then simplify or change style |
+| S4 | Sample | the `sample` beats (hook and hero moment) with voice | G4, director: the whole difficult action at normal speed, a 4 fps sheet to locate defects, blind ASR for speech | two attempts per take, then simplify or change style |
 | S5 | Vids assembly | edit by beats, motivate cuts by action, gaze or emphasis, carry speech across the cut where appropriate, one export | G5, automatic: `cut_check.py` against the beats, ASR, streams | fix what is named, recheck what changed |
-| S6 | Final critique | sheet and transcript | G6, critic | one fix round, then delivery |
+| S6 | Final critique | downloaded MP4; where media access is limited, frames, timecodes, transcript and the limits of review | G6, critic | one fix round, then delivery |
 
 **Roles:**
 - **director** (strong model) — S1, S2, the G3 and G4 decisions, fixes after S6;
