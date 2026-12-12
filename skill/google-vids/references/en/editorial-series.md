@@ -61,7 +61,11 @@ principles become a series kit, an episode card and gates: see
 
 ## When the opening works and the story stalls
 
+When expanding a sketch, watch it without the backstory. Can a newcomer tell who wants what and why they act now? If “again” relies on a previous episode, restore the brief action that set it up. Then give someone a new choice. Yesterday a neighbor came over to borrow salt. Today they return the shaker and set out two bowls of soup. How has the relationship changed? If the extra shots just repeat the joke, test the shorter cut.
+
 Stop both cuts before the disputed beat. What does the viewer already know, what do they expect now, and which action changes that expectation? If a second or third shot only confirms the size of an object or repeats the same surprise, remove it and check that the sequence still makes sense. Keep a pause that lets the viewer trust the character or anticipate trouble. Let that judgment set the running time for this story.
+
+In an explainer, locate the moment the answer becomes clear. If a diagram gives away the outcome before the character even tries the fix, let viewers predict it from the first attempt. Use the diagram for what the demonstration cannot show.
 
 Test both sides of each cut. What in the outgoing shot makes the viewer look for something, and where will their eye find the answer in the next shot? A downward glance can lead to an object at the character’s feet. When starting on the object, let it register before cutting to the reaction. Skip predictable work on a movement: an approaching object fills the lens, then reappears in the character’s hand. Keep its material, direction and screen position recognizable so the viewer can supply the missing action. At playback speed, check that the object registers before the next detail arrives.
 

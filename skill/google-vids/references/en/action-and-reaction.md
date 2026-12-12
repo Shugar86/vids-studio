@@ -16,6 +16,8 @@ For autonomous movement, describe the hands positively: for example, “Both han
 
 The reference must precede the action. An already turned-away object removes the needed transition. Retain the reference version, object side relative to the character, base geometry, clothing and light direction. Compare construction, not just color, between detail and joint shots. Preserve the new state in later shots unless a return movement is shown or intended.
 
+To compare two attempts, choose a viewpoint that shows the same fixed landmark and both paths. Match the starting position, direction of travel and stopping point. A door swinging open in one take and closing gently in the next cannot demonstrate two ways of closing. Restage the relevant phase from the same angle.
+
 ## Prompt and select the take
 
 Describe one main event in a short sequence. Example for a silent character with separate narration:
@@ -25,6 +27,8 @@ Describe one main event in a short sequence. Example for a silent character with
 This is a prompt structure, not a model guarantee or mandatory staging. Request mechanically possible motion for the reference. Timed beats may guide generation, but verify their precision in the result. Attach exact notifications, captions and SFX to the accepted take's actual motion. If an event must match a spoken line, choose its range and pace under both constraints while preserving meaning and speech.
 
 Inspect the whole selected event range, including hands, mouth, background and the state after completion. Beginning/middle/end checks help select candidates; dense frames and available playback test the transition itself. Record actual movement start, completion and reaction times, `source in/out`, and the acceptance/rejection reason. “The object turned” does not resolve “the person helped,” “it immediately turned back,” “the reaction came before the cue” or “the model changed shots.”
+
+Distinguish a discovery from a mistake. Giving a guest the last slice instead of half may reveal more about the character. If that choice is delegated, keep the discovery and adjust the following shots. A slice jumping between hands loses the handoff. Test a cut to the slice already in hand. When the transfer itself matters, show the contact clearly.
 
 When one defect repeats, change a relevant assumption: pose/reference, motion axis, framing, number of simultaneous actions or source. Do not endlessly add prohibitions to the same prompt. A usable range of an older take is valid if it contains the entire required event. Prefer verified material over generation for novelty alone.
 

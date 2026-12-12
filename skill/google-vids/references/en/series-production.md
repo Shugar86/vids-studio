@@ -60,6 +60,8 @@ An error (exit 1) stops the pipeline. A warning needs the director's decision. E
 | S5 | Vids assembly | edit by beats, motivate cuts by action, gaze or emphasis, carry speech across the cut where appropriate, one export | G5, automatic: `cut_check.py` against the beats, ASR, streams | fix what is named, recheck what changed |
 | S6 | Final critique | downloaded MP4; where media access is limited, frames, timecodes, transcript and the limits of review | G6, critic | one fix round, then delivery |
 
+At G4 the director checks an unexpected take against [what caused the action](action-and-reaction.md). If a discovery strengthens the scene within the brief, update the card before assembly resumes. At G6, separately from technical QA, ask what comes across without previous episodes and when the viewer wanted to see what happened next.
+
 **Roles:**
 - **director** (strong model) — S1, S2, the G3 and G4 decisions, fixes after S6;
 - **executor** (cheaper model) — S3–S5 strictly by the card; stops on any mismatch;
