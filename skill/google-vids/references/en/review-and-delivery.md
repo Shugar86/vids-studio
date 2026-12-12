@@ -64,6 +64,8 @@ of movement in pixels. Repeated objects may support causality; repeated unchange
 presentation may not. A critique cannot override the user's deliberate choice or
 invent platform requirements.
 
+For a blind review of a character sketch, show the viewer the scene alone. Save the brief and technical questions until after their first response. What happened? What outcome did they expect, and from what point? What surprised them, what else did they want to see, and where did they lose interest? Record understanding and enjoyment separately. If they predicted the entire sequence early, missed a consequence or wanted a reaction after the cut, revisit the premise. Try a different choice by the character or show the partner’s response in a rough version and see what changes.
+
 Check the delivered MP4 at viewing size, muted. What reads clearly? Does a caption cover a glance or contact? When listening is authorized and available, turn sound on. Which sound changes expectations? Does a line give away the answer early? With limited access, state what frames, text and timestamps establish. Tie viewer feedback to the exact cut and label your own judgment separately. A trend needs comparable episodes. Retention figures require actual analytics.
 
 Check every critique against actual evidence. Fix confirmed issues, explain a
