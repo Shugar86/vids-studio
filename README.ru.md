@@ -4,6 +4,8 @@
 
 <p align="center"><strong>Один ролик или целая серия. От замысла до монтажа в Google Vids.</strong><br>Творческие навыки, локальный MCP-коннектор и расширения Chrome для Codex и Claude Code.</p>
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-shugar86-vids-studio-f1081ebc/badge.svg)](https://www.tensorblock.co/mcp/servers/github-shugar86-vids-studio-f1081ebc)
+
 <p align="center"><a href="README.md">English</a> · <strong>Русский</strong></p>
 
 <p align="center">
