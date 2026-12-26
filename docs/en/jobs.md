@@ -35,7 +35,8 @@ attestation it stops before browser work. The caller must not invent it.
 Before persisting a new intent or opening any menu, the runner requests fresh
 `export_preflight` metadata from the exact attached session using its control
 token. This internal read checks the live tab binding and its in-memory export
-watch without CDP, download-history searches, or waiting behind a screenshot.
+watch without CDP or waiting behind a screenshot. It can refresh a previously
+matched download by ID without listing download history.
 It has a three-second native deadline. An active `armed`/`downloading` watch
 returns `EXPORT_WATCH_BUSY`; timeout, a missing field, or a mismatched attachment
 stops the start without opening menus. Fast local `vids_status`/diagnostics are
@@ -83,8 +84,8 @@ locales, or ambiguous evidence stop the recipe. Successful envelope receipt alon
 is insufficient: native release must explicitly report `released: true`.
 
 `vids_job_result` returns the private copied MP4 path, SHA-256, byte count, actual
-duration, dimensions, stream types/codecs, profile/document/session/download/GUID
-provenance, and operation IDs. The source download remains intact. Input is an
+duration, dimensions, stream types/codecs, profile, document, session, download ID,
+correlation method, optional Page GUID and operation IDs. The source download remains intact. Input is an
 owned, nonempty regular MP4 file, opened without following a final symlink, capped
 at 2 GiB. Copying detects changes to source size/mtime/inode. The private copy is
 then checked by ffprobe and fully decoded by ffmpeg with bounded process time
@@ -94,20 +95,24 @@ clarity `not_checked`; it does not claim audiovisual review.
 
 ## Download attribution and verified limits
 
-The watcher arms before the guarded export click. It binds the exact attached
-session/tab/frame/document, then joins `Page.downloadWillBegin` GUID and URL to
-`chrome.downloads.onCreated` using an exact URL or final redirect URL, creation
-time, and full Vids document referrer. Only that matched numeric download ID is
-queried with `downloads.search({id})`. No broad history search, newest-file scan,
-filename guess, or URL fetch is used. Temporary URL/referrer metadata stays
-inside the bounded watcher and is not returned in job output.
+The watcher starts before the export click, bound to the exact session, tab,
+frame and document. Check `provenance.correlation` in the result.
 
-Both the Page GUID and the browser download must complete before a file path is
-returned. Multiple matching GUIDs or IDs, revocation, interruption, missing files,
-and unexpected file types fail closed. Missing or origin-only document referrer
-stops immediately with `EXPORT_REFERRER_UNVERIFIED`. This is an unsupported
-attribution case, not permission to accept a nearby download. An onCreated race
-buffer is capped at 64 records/10 seconds; watches are capped at 32 and expire.
+- `frame_and_document` matches the Page GUID and URL to a fresh Chrome download
+  using its original or final redirect URL and full document referrer. Both the
+  Page event and the browser download must report completion.
+- `document_referrer` can match a fresh MP4 download without a Page event.
+  Chrome must supply the exact editor referrer, including the document ID.
+  This identifies the document but does not prove which frame started the download.
+
+The watcher queries only the matched download ID. The download must complete
+with an existing file at an absolute MP4 path, including on Windows. The watcher
+keeps URLs in memory and never selects a file by name or recency alone. Missing
+or origin-only referrers cannot establish a match. With a matching Page GUID
+they trigger `EXPORT_REFERRER_UNVERIFIED`. Without one the watch can time out.
+Ambiguous matches, revoked sessions and interrupted downloads require review.
+The event buffer holds at most 64 entries for ten seconds. Up to 32 watches
+can be retained. Completed watches ignore subsequent exports.
 
 The real isolated Chromium integration test loads the **actual watcher** in a
 small MV3 extension, with a disposable profile and locally served HTTP, redirect
@@ -125,12 +130,10 @@ reconciliation. The Page download events are deprecated CDP events, so future
 Chrome compatibility also needs validation. The independently observed live
 English menu establishes only menu labels; it did not trigger an export.
 
-There is no direct Chrome API field mapping a Page GUID to a DownloadItem ID.
-The join therefore cannot guarantee unique attribution if another tab of the
-**same document** concurrently downloads the **same exact URL** with the same full
-referrer before its conflicting event is observed. Do not run manual/other-tab
-exports concurrently with this recipe. Observed ambiguity is rejected; this
-limitation is not concealed by a success claim or a settings override.
+**Avoid concurrent manual or other-tab downloads from the same document.**
+Chrome does not map a Page GUID directly to a download ID. Two downloads can
+share the same referrer, and in some cases even the same URL. The watcher
+rejects detected conflicts but cannot guarantee unique attribution in that case.
 
 ## Cancellation and recovery
 

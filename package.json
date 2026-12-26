@@ -1,10 +1,10 @@
 {
   "name": "vids-studio-mcp",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "license": "MIT",
   "private": true,
   "type": "module",
-  "description": "A local Google Vids MCP bridge with independent document bindings, adaptive load limits and a shared monitor",
+  "description": "A local Google Vids MCP bridge for Codex and Claude Code with optional Studio handoff, series planning and export review",
   "engines": {
     "node": ">=22.13.0"
   },

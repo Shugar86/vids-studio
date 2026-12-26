@@ -2,7 +2,7 @@
 
 This public record distinguishes source tests, loaded runtime and live Google Vids acceptance. See the reproducible [English testing guide](docs/en/testing.md) or [русское руководство](docs/ru/testing.md).
 
-## Evidence boundary — 0.3.0
+## Evidence boundary — 0.5.0
 
 | Layer | Scope |
 | --- | --- |
@@ -15,7 +15,7 @@ The export fixture supplies a full document referrer and uses local HTTP, redire
 
 Public tests contain no private film assets or user-profile state. Test counts and environment-specific results belong to the corresponding CI run or release notes; the presence of this file does not claim that a future checkout passed.
 
-## Граница свидетельств — 0.3.0
+## Граница свидетельств — 0.5.0
 
 Автоматические проверки подтверждают локальные механизмы в описанных условиях. Они не означают, что пользователь перезагрузил расширения, текущий Google Vids сохранил интерфейс или качество нового ролика уже проверено. `--check` проверяет файлы; diagnostics — загруженные версии; live smoke — чтение явно указанного документа.
 

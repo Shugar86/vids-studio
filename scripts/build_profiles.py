@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import stat
 import sys
 import tempfile
@@ -179,6 +180,14 @@ def materialization(source, target, profile):
         if current.exists() and json.loads(current.read_text(encoding='utf-8')).get('id') != profile:
             raise ValueError('Target already belongs to another profile')
     files = {**source_files(source), **public_files(source)}
+    # Keep local README examples usable in the single-skill Claude distribution.
+    # Repository URLs still point to the canonical google-vids tree.
+    if profile == 'claude':
+        for name in ('README.md', 'README.ru.md'):
+            if name in files:
+                content, mode = files[name]
+                local = f'skill/{definition["skillName"]}/'.encode()
+                files[name] = (re.sub(rb'(?<=[(\s`])skill/google-vids/', local, content), mode)
     # Start from the complete selected client: fresh Claude installs must not
     # depend on files left over from a previous checkout. Shared creative files
     # have a single source and deliberately override matching wrapper copies.

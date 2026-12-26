@@ -210,6 +210,24 @@ class ProfileBuildTests(unittest.TestCase):
                     for link in re.findall(r'\]\(([^)]+)\)', path.read_text()):
                         self.assertTrue((path.parent / link).is_file(), f'{name} -> {link}')
 
+    def test_packaged_readmes_use_local_skill_paths_and_preserve_repository_links(self):
+        repository = 'https://github.com/Shugar86/vids-studio/blob/main/skill/google-vids/'
+        for name in ('README.md', 'README.ru.md'):
+            (self.source / name).write_text(
+                '[Guide](skill/google-vids/references/workflow.md)\n'
+                'python3 -I skill/google-vids/scripts/review.py\n'
+                f'[Source]({repository}SKILL.md)\n')
+        for profile in ('codex', 'claude'):
+            files = self.plan(profile)['files']
+            skill = self.definitions[profile]['skillName']
+            for name in ('README.md', 'README.ru.md'):
+                readme = files[name][0].decode()
+                for path in ('references/workflow.md', 'scripts/review.py'):
+                    local = f'skill/{skill}/{path}'
+                    self.assertIn(local, readme)
+                    self.assertIn(local, files)
+                self.assertIn(repository + 'SKILL.md', readme)
+
     def test_directory_symlinks_cannot_redirect_source_or_target(self):
         outside = self.base / 'unrelated'
         outside.mkdir()

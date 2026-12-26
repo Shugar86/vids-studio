@@ -1,22 +1,22 @@
 # Changelog · История изменений
 
-## Unreleased — series production and export recovery / серии и восстановление экспорта
+## 0.5.0 — Studio mode and series production / Режим студии и производство серий
 
-- With `voice_tempo_wpm` in the kit, the episode checker requires the spoken text to fit the beats at the measured voice tempo, so an overlong script fails before generation.
-- Если в наборе указан `voice_tempo_wpm`, проверка карточки требует, чтобы текст при измеренном темпе голоса влезал в биты: длинный сценарий отсекается до генерации.
-- The episode checker reports malformed card fields, invalid budgets and non-finite timestamps as errors. RU/EN README and demo page introduce the series kit, card and six-stage workflow.
-- Проверка карточки выдаёт понятные ошибки для неверных типов полей, бюджета и некорректного времени. README и демостраница RU/EN представляют набор серии, карточку и шесть этапов производства.
+### English
 
-- Series production for channels run from a topic plan: a method reference (RU/EN), a series kit template, an episode card and `series_card.py`, which checks the card against the kit and scores slideshow risk on the plan. Stages S1–S6 with gates, roles and per-episode budgets. Ideas from OpenMontage are credited; no code was copied.
-- Производство серии по плану тем: справочник метода (RU/EN), шаблон набора серии, карточка выпуска и `series_card.py`, который проверяет карточку по набору и оценивает риск слайдшоу по плану. Стадии S1–S6 с воротами, роли и бюджет выпуска. Идеи OpenMontage указаны с источником; код не переносился.
+- **Studio mode** lets a chat open an enrolled video and another chat continue a settled edit. Manual pairing remains the default. Studio requires local enrollment and a separate Chrome site permission. Creating episodes requires `--allow-create`. Reusing the request ID recovers a creation receipt after interruption.
+- **Series kit** includes formats, visual worlds, an example episode and `series_card.py`. Check timing, budget, repetition and slideshow risk locally. Set `voice_tempo_wpm` to detect a script too long for the planned duration. The planning method credits OpenMontage.
+- **Editing and direction** cover recurring characters, action and reaction, cut timing and continuity. Both profiles include tools for montage, PNG layers, website capture, SRT subtitles, speech recognition and frame review. The montage CLI supports Linux and macOS. Use native MCP tools for montage on Windows.
+- **Export recovery** accepts absolute Windows paths and matching Chrome downloads with a full document referrer when Page events are missing. Completed jobs no longer catch later exports. Ambiguous downloads still need review. Live Google Vids export remains in preview.
+- Both profiles now include local examples and guide links for their own skill directory. [Upgrade from 0.4.0](docs/en/installation.md#update-both-profiles).
 
-- Export observation can use a fresh exact-document Chrome download event when Page events are absent. Preflight refreshes only previously correlated download IDs; completed watches no longer consume later exports. Unknown/ambiguous downloads are not cleared by cancellation. Added bounded local MP4 discovery and explicit runner-lease guidance.
-- Учёт экспорта использует свежее событие Chrome с полным адресом нужного документа, если события Page отсутствуют. Preflight сверяет только ранее связанные ID загрузок; завершённые ожидания больше не захватывают следующие экспорты. Отмена не стирает неопределённость. Добавлены ограниченный поиск MP4 и правила управления во время экспорта.
+### Русский
 
-- Codex and Claude receive the same montage, layer rendering, website capture, subtitle, blind ASR and frame-cut QA helpers. Profile identity remains strict; montage uses explicit document bindings, private capabilities on stdin and stops on unknown outcomes.
-- Local QA, ASR, layer rendering and capture use the shared media admission budget. Montage CLI supports Linux/macOS; Windows uses native MCP tools directly. The published v0.4.0 ZIP files remain unchanged; these additions are in source builds.
-- Codex и Claude получают одинаковые помощники монтажа, слоёв, сайтов, титров, слепого ASR и покадровой проверки склеек. Идентичности профилей разделены; монтаж использует точную привязку документа, приватные capability через stdin и остановку при unknown.
-- Локальные QA, ASR, рендер слоёв и capture используют общий лимит медиа-нагрузки. CLI монтажа работает на Linux/macOS; Windows использует штатные MCP tools напрямую. Опубликованные ZIP v0.4.0 не изменялись; дополнения доступны в сборках из исходника.
+- **Режим студии** даёт одному чату открыть разрешённый ролик, а другому продолжить монтаж после освобождения управления. По умолчанию остаётся ручная привязка. Для студии нужны локальное разрешение и отдельный доступ к сайту в Chrome. Создание выпусков требует `--allow-create`. При обрыве исходный ID запроса позволяет проверить результат создания.
+- **Набор серии** включает форматы, визуальные миры, пример выпуска и `series_card.py`. Локальная проверка выявляет ошибки тайминга, превышение бюджета, повторы и риск слайдшоу. При заданном `voice_tempo_wpm` она предупредит, если текст длиннее выпуска. В методике использованы идеи OpenMontage.
+- **Монтаж и режиссура** охватывают постоянных героев, действие и реакцию, ритм склеек и непрерывность сцен. Оба профиля получили инструменты для монтажа, PNG-слоёв, захвата сайтов, субтитров SRT, распознавания речи и покадровой проверки. Монтаж из командной строки доступен на Linux и macOS. В Windows используйте инструменты MCP.
+- **Восстановление экспорта** поддерживает абсолютные пути Windows. Если события Page отсутствуют, загрузку можно сопоставить по полному адресу документа в referrer Chrome. Завершённые задания больше не перехватывают следующие выгрузки. При неоднозначном результате нужна ручная проверка. Экспорт из Google Vids остаётся экспериментальным.
+- В обоих архивах примеры и ссылки ведут в каталог навыка своего клиента. [Обновление с 0.4.0](docs/ru/installation.md#обновление-обоих-профилей).
 
 ## 0.4.0 — parallel preview / параллельная работа
 

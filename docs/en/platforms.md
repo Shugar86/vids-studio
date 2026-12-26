@@ -2,7 +2,7 @@
 
 [English](platforms.md) · [Русский](../ru/platforms.md) · [Installation](installation.md)
 
-Version 0.3 adds native Windows and macOS installation for both Codex and Claude Code. Choose the **client** ZIP; the same source package detects the operating system. Windows does not require WSL. This remains a preview: native CI exercises installation, transport and local media, while a real Google Vids session needs its own acceptance check.
+Both Codex and Claude Code support native installation on Windows and macOS. Choose the **client** ZIP; the same source package detects the operating system. Windows does not require WSL. This remains a preview: native CI exercises installation, transport and local media, while a real Google Vids session needs its own acceptance check.
 
 | Platform | Native host registration | Local connection | Skill installation |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ The Windows launcher contains only ASCII and resolves package files relative to 
 
 Setup creates a native-host launcher and manifest, then registers the manifest under `HKCU\Software\Google\Chrome\NativeMessagingHosts`. It records the previous registry/configuration state for rollback and refuses collisions. Administrator privileges are not required.
 
-For a source checkout, build the client first using `py -3 scripts/build_profiles.py --profile codex --target ..\vids-studio-codex --write`; then run the installation commands in that target. For checksums, compare `Get-FileHash .\vids-studio-0.3.0-codex.zip -Algorithm SHA256` with the matching line in `SHA256SUMS`.
+For a source checkout, build the client first using `py -3 scripts/build_profiles.py --profile codex --target ..\vids-studio-codex --write`; then run the installation commands in that target. For checksums, compare `Get-FileHash .\vids-studio-0.5.0-codex.zip -Algorithm SHA256` with the matching line in `SHA256SUMS`.
 
 ## macOS — Terminal
 

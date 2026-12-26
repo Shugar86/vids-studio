@@ -1,4 +1,4 @@
-# Parallel work · 0.4
+# Parallel work · 0.5
 
 [Русский](../ru/parallel.md) · [Architecture](architecture.md) · [Testing](testing.md)
 
@@ -18,7 +18,15 @@ flowchart LR
 
 ## Studio mode
 
-The Studio lets local agents open enrolled videos, start episodes and take over a settled Studio assignment. Enable it once for the desired client profile. From that installation run `python3 native/studio.py enable --profile codex --document DOCUMENT_ID --allow-create` (use `claude` in the Claude installation). Enable Studio in the extension popup and grant the Google Docs site permission. The broker checks the document allowlist independently. New episodes it creates are enrolled automatically. The popup switch stops further assignments; `python3 native/studio.py disable --profile codex` disables the local policy.
+Studio is optional. For manual pairing, skip this section. To let a chat open a specific video without a pairing code, run the following in the installation directory. Replace `DOCUMENT_ID` with the ID after `/videos/d/` in its URL. For Claude Code, use `--profile claude`. On Windows use `.\.venv\Scripts\python.exe` instead of `python3`.
+
+```sh
+python3 native/studio.py enable --profile codex --document DOCUMENT_ID
+```
+
+Turn on Studio in the extension and grant the optional site-wide `https://docs.google.com/*` permission. The local service checks the enrolled IDs for this profile. Add `--allow-create` to the command **only if you also want new episodes**. Each `enable` sets the creation policy for the whole profile. Newly created episodes join the list.
+
+Switch Studio off in the popup to stop new assignments. Use `python3 native/studio.py disable --profile codex` to disable the local policy. This preserves the enrolled IDs for later use.
 
 Use `vids_studio_open(documentId, requestId)` for an enrolled video, or `vids_studio_create(requestId)` for a new episode. Save a fresh request UUID before each intended operation. Poll with that same UUID until the receipt is ready. Pass its document and session to `vids_studio_claim` with the task’s own binding credentials and intent UUID. Use normal acquire/observe/edit/release tools afterward. To hand off, the first client settles its work and releases control. The second claims the same document with its own credentials; an active control lease or a manual binding remains protected. After an interrupted creation, recover its receipt before starting another episode.
 

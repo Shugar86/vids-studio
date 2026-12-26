@@ -70,7 +70,7 @@ Run this separately for each profile. A successful SDK smoke confirms the transp
 
 ## Current acceptance boundary
 
-The 0.4 implementation has automated coverage of both profiles and isolated browser mechanisms. The public package deliberately excludes private project content, local installation state and historical film screenshots.
+The 0.5 test suite exercises both profiles. `tests/studio-chain.test.mjs` opens an enrolled editor in disposable Chromium, checks ownership during a handoff, then simulates creating and reopening one episode. The editor and creation redirect are local fixtures. The earlier model run below used 0.4.
 
 <a id="parallel-agent-acceptance"></a>
 

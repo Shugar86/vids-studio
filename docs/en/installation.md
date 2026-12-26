@@ -84,7 +84,11 @@ Setup preserves unrelated settings and refuses conflicting registrations. It doe
 
 ## Update both profiles
 
-Finish active work and release control first. Pull the intended source revision, then rebuild each existing installation from that source:
+**Upgrading from 0.4.0, including a ZIP installation**
+
+1. Finish exports and other active work. Ask each owning chat to release control (`vids_release_control`). To hand a manually paired document to a different task or Studio, also release its assignment (`vids_release_binding`) in the original chat. To continue the same task, keep its private binding credentials and use `vids_resume_binding` with the new pairing code after a confirmed disconnect.
+2. Back up the installation privately. Keep its exact path, including any old version in the directory name. Preserve `.runtime` and any Windows `.venv`. Setup refuses a second registration at a different path.
+3. Verify and extract `vids-studio-0.5.0-source.zip` from [the release](https://github.com/Shugar86/vids-studio/releases/tag/v0.5.0) into a separate directory, or use a clean checkout of the tag. From that source, run only the lines for your installed profiles. Replace each example target with the actual installation path. On Windows use `py -3` in place of `python3` for the build.
 
 ```sh
 python3 scripts/build_profiles.py --profile codex --target ../vids-studio-codex --write
@@ -93,11 +97,11 @@ python3 scripts/build_profiles.py --profile codex --target ../vids-studio-codex 
 python3 scripts/build_profiles.py --profile claude --target ../vids-studio-claude --check
 ```
 
-Run `bun install --frozen-lockfile` inside each target if the lockfile changed. Run its setup dry-run and apply the plan. Windows setup refreshes the managed skill copy; retain the selected Python environment and update `requirements-windows.txt` dependencies when it changes. A generated `build-manifest.json` records managed-file hashes; `--check` returns 1 on drift. Edit shared behavior in the source, then build again.
+Inside each target, run `bun install --frozen-lockfile`. Preview `scripts/setup.py --profile codex` or `scripts/setup.py --profile claude` with the same Python, Node and configuration paths as before. Apply the reviewed plan with `--install`. On Windows use `.\.venv\Scripts\python.exe` for setup to refresh the managed skill copy. See [platform instructions](platforms.md). A nonzero `--check` result means you should resolve the reported differences before activation.
 
 **Activate the files:** click **↻ on each extension's card** in `chrome://extensions`, reconnect its intended Vids tab, and refresh the corresponding MCP client. The page-wide **Update** button is not the reload control for an unpacked extension. Disconnect/reconnect alone does not reload changed extension files. A host or MCP process can also keep old code loaded.
 
-Versions 0.2 and 0.3 use local protocol 3 and extension protocol 2. Version 0.3 adds a Windows transport handshake without weakening document ownership. Old 0.1 hosts do not participate in the new shared document coordinator. Updating one profile does not protect it from an old second profile. After activation, discard old session/control/snapshot values and repeat diagnostics. Source files, installed files and running processes are different states.
+Run `vids_diagnostics` and `vids_status` again. Verify version 0.5.0, matching build IDs, `compatibility.ready: true` and the intended document. Use fresh session, control and snapshot values. Both clients must use the same release. Studio stays optional. [Enable it separately](parallel.md#studio-mode).
 
 ## Roll back local configuration
 
@@ -108,4 +112,4 @@ python3 scripts/setup.py --rollback /absolute/path/to/rollback-record.json
 python3 scripts/setup.py --rollback /absolute/path/to/rollback-record.json --install
 ```
 
-The first command previews; the second restores managed file bytes and the skill installation. Linux/macOS restore recorded modes and symlinks. Windows restores the managed skill copy and HKCU registration, with private current-user ACLs rather than arbitrary previous ACLs. Rollback refuses to overwrite subsequent user edits. It does not revert source code or activate an older runtime. For code rollback, materialize the intended source version and complete the same reload/reconnect procedure.
+The first command previews; the second restores managed file bytes and the skill installation. Linux/macOS restore recorded modes and symlinks. Windows restores the managed skill copy and HKCU registration, with private current-user ACLs rather than arbitrary previous ACLs. Rollback refuses to overwrite subsequent user edits. It does not revert source code or activate an older runtime. For an exact code rollback, restore the backed-up installation at its original path and repeat the reload and reconnect steps. Rebuilding an older release can leave newer files behind.

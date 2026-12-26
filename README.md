@@ -8,13 +8,13 @@
 
 <p align="center">
   <a href="https://github.com/Shugar86/vids-studio/actions/workflows/ci.yml"><img src="https://github.com/Shugar86/vids-studio/actions/workflows/ci.yml/badge.svg" alt="Verify both profiles"></a>
-  <a href="https://github.com/Shugar86/vids-studio/releases/tag/v0.4.0"><img src="https://img.shields.io/badge/release-v0.4.0%20preview-ffb19e" alt="v0.4.0 preview"></a>
+  <a href="https://github.com/Shugar86/vids-studio/releases/tag/v0.5.0"><img src="https://img.shields.io/badge/release-v0.5.0%20preview-ffb19e" alt="v0.5.0 preview"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-a8e4d0" alt="Windows, macOS and Linux">
 </p>
 
 <p align="center"><a href="https://shugar86.github.io/vids-studio/">Watch the demo</a> · <a href="#start-here">Install</a> · <a href="#from-one-video-to-a-series">Series</a> · <a href="#what-you-can-do">Use cases</a> · <a href="#how-it-works">How it works</a> · <a href="docs/en/usage.md">Guide</a></p>
 
-An optional [Studio mode](docs/en/parallel.md#studio-mode) supports code-free opening, handoff between chats, and new episodes.
+**New in 0.5** · [Studio mode](docs/en/parallel.md#studio-mode) lets a second chat pick up an edit once the first releases control. Enable it for the videos you choose. You can also allow new episodes. One-time pairing still works by default.
 
 ## Your video, still in the editor
 
@@ -24,7 +24,7 @@ The skill provides the production method; the connector gives the agent eyes and
 
 ## Several videos, one monitor
 
-The **0.4 preview** supports several explicitly attached documents per client, a private assignment for each chat, adaptive command limits and a shared local monitor for Codex and Claude. Start the monitor with `bun run monitor`; pause new commands for one video or the whole group without using the system mouse or keyboard. This does not pause the model or a Google generation already in progress. Export runners survive their MCP client's exit, with separately bounded local MP4 verification.
+Vids Studio supports several explicitly attached documents per client, a private assignment for each chat, adaptive command limits and a shared local monitor for Codex and Claude. Start the monitor with `bun run monitor`; pause new commands for one video or the whole group without using the system mouse or keyboard. This does not pause the model or a Google generation already in progress. Export runners survive their MCP client's exit, with separately bounded local MP4 verification.
 
 [Connect 5–10 chats and understand the limits →](docs/en/parallel.md)
 
@@ -33,13 +33,13 @@ The **0.4 preview** supports several explicitly attached documents per client, a
 <img src="docs/assets/monitor/monitor-desktop-ru.png" alt="Vids Studio shared monitor" width="900">
 </details>
 
-The archives below include these changes. Ten parallel `codex exec` processes passed isolated-browser acceptance; live multi-film editing in Google Vids remains a separate check. [What was tested and on which build](docs/en/testing.md#parallel-agent-acceptance).
+The ten-chat test used a 0.4 build on isolated browser pages. Live multi-film editing in Google Vids still needs separate verification. [Test results by build](docs/en/testing.md#parallel-agent-acceptance).
 
-Source builds from `main` also give both profiles the same [montage and media tools](https://github.com/Shugar86/vids-studio/blob/main/skill/google-vids/references/en/client-tools.md): scenes and transitions, PNG layers, website capture, SRT, blind ASR and frame-cut review. These additions are not yet in the published v0.4.0 ZIP files; see the [changelog](CHANGELOG.md).
+Both ZIPs include [montage and media tools](skill/google-vids/references/en/client-tools.md) for scenes, transitions, PNG layers, website capture, SRT subtitles, speech recognition and frame-by-frame cut review. [All changes](CHANGELOG.md).
 
 ## From one video to a series
 
-**New on `main`: a series kit and an episode card checker.** Define shared formats, worlds and limits, then give every episode its own event: a character's desire, obstacle, turn and final image. Codex and Claude follow the same method.
+**Plan episodes before you generate video.** Use a series kit to define formats, visual worlds and budgets. Give each episode its own card with a goal, an obstacle, a turn and a final image. Set `voice_tempo_wpm` in `episode_rules.json` to check whether the full script fits the episode at the measured speaking pace.
 
 | Prepare | What it gives you |
 | --- | --- |
@@ -51,7 +51,7 @@ Source builds from `main` also give both profiles the same [montage and media to
 
 <details><summary><strong>Try the example without connecting to Google</strong></summary>
 
-From the source repository root:
+Run this from the extracted package or source root. On Windows, use the Python interpreter from the installation guide and run the command on one line without the backslashes.
 
 ```sh
 python3 -I skill/google-vids/scripts/series_card.py check \
@@ -67,7 +67,7 @@ An example brief for your agent:
 
 > Prepare five short episodes from my topic plan. Start with a series kit and episode cards. Give each an event and a turn. Check the cards, show warnings and propose samples before full generation. For parallel editing, use only the document assigned to each chat.
 
-The method does not launch agents or purchase generations by itself. Set up parallel attachments [separately](docs/en/parallel.md). The example card adapts the public demo; it is a teaching plan, not a newly produced film. This addition is available in source builds from `main`; the published v0.4.0 ZIP files are unchanged.
+The example card uses the [public demo](docs/en/demo.md) as a teaching example. Checking a card runs locally without starting agents or spending generation credits. [Set up parallel work](docs/en/parallel.md).
 
 ## Watch a real edit
 
@@ -129,13 +129,13 @@ Both profiles can work on different documents independently. If they target the 
 
 **Installation: Windows, macOS and Linux (preview).** You need Node.js **22.13+**, Python **3.11+**, Bun, Google Chrome **118+**, your own Codex or Claude Code installation, and access to Google Vids. FFmpeg/ffprobe are needed for export verification and media helpers. The declared minimum versions are not a claim that every combination has been tested. The bridge needs no separate model API key or Google OAuth application.
 
-Choose a client archive from the [v0.4.0 preview release](https://github.com/Shugar86/vids-studio/releases/tag/v0.4.0):
+**Already installed?** [Upgrade in place](docs/en/installation.md#update-both-profiles) to keep your registrations. For a new installation, choose your client in the [v0.5.0 preview release](https://github.com/Shugar86/vids-studio/releases/tag/v0.5.0).
 
 | Codex | Claude Code | Development |
 | --- | --- | --- |
-| [Download Codex ZIP](https://github.com/Shugar86/vids-studio/releases/download/v0.4.0/vids-studio-0.4.0-codex.zip) | [Download Claude ZIP](https://github.com/Shugar86/vids-studio/releases/download/v0.4.0/vids-studio-0.4.0-claude.zip) | [Download source ZIP](https://github.com/Shugar86/vids-studio/releases/download/v0.4.0/vids-studio-0.4.0-source.zip) |
+| [Download Codex ZIP](https://github.com/Shugar86/vids-studio/releases/download/v0.5.0/vids-studio-0.5.0-codex.zip) | [Download Claude ZIP](https://github.com/Shugar86/vids-studio/releases/download/v0.5.0/vids-studio-0.5.0-claude.zip) | [Download source ZIP](https://github.com/Shugar86/vids-studio/releases/download/v0.5.0/vids-studio-0.5.0-source.zip) |
 
-Check downloads against [SHA256SUMS](https://github.com/Shugar86/vids-studio/releases/download/v0.4.0/SHA256SUMS). Extract the selected profile into a **permanent directory**. Dependencies are installed separately. Open the instructions for your client:
+Check downloads against [SHA256SUMS](https://github.com/Shugar86/vids-studio/releases/download/v0.5.0/SHA256SUMS). Extract the selected profile into a **permanent directory**. Dependencies are installed separately. Open the instructions for your client:
 
 **Windows:** follow the [PowerShell commands](docs/en/platforms.md#windows--powershell) with a dedicated Python environment. The commands below are for Linux/macOS. [Platform details and checks →](docs/en/platforms.md)
 
@@ -225,7 +225,7 @@ For focused edits and take replacement, see [more prompts and the review criteri
 
 The automated checks cover both profiles: installation and packaging, MCP/native communication, document ownership, browser input, uploads, export handling and local helpers. Browser checks run in disposable profiles with local fixtures, separately from a user's real project. [CI runs](https://github.com/Shugar86/vids-studio/actions/workflows/ci.yml) show results for specific revisions.
 
-**v0.4.0 is a preview.** The current Claude v5 demo has file-level verification. Live acceptance of the typed `export_mp4` workflow still requires evidence from the current loaded build. An earlier Codex v4 run produced a verified file but failed to correlate its download; that historical observation is separate from the current film. [Demo and review limits](docs/en/demo.md) · [Earlier export observation](docs/en/testing.md#codex-v4-export) · [Export details](docs/en/jobs.md)
+**v0.5.0 is a preview.** The current Claude v5 demo has file-level verification. Live acceptance of the typed `export_mp4` workflow still requires evidence from the current loaded build. An earlier Codex v4 run produced a verified file but failed to correlate its download; that historical observation is separate from the current film. [Demo and review limits](docs/en/demo.md) · [Earlier export observation](docs/en/testing.md#codex-v4-export) · [Export details](docs/en/jobs.md)
 
 This is an independent, unofficial project. It does not provide a Google Vids scene API, include Google AI access or bypass account restrictions. Google can change its editor; Chrome and the attached document must remain open.
 

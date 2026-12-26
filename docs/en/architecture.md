@@ -1,6 +1,6 @@
 # Architecture, permissions and data
 
-[Version 0.4: multiple attachments, chat bindings, resource admission and a shared monitor](parallel.md). The diagrams below describe one addressed session; several such sessions can coexist.
+[Studio mode, parallel editing and the shared monitor](parallel.md). The diagrams below describe one addressed session; several such sessions can coexist.
 
 [English](architecture.md) · [Русский](../ru/architecture.md) · [Home](../../README.md)
 
@@ -23,7 +23,7 @@ flowchart LR
 
 `build_profiles.py` generates `profile.json`, `extension/profile.js` and a file manifest. Both client installations derive from the same core and receive the same `coreBuildId` when the runtime code matches. Client wrappers preserve their own identity and tool routing.
 
-At runtime, MCP, host and extension exchange profile/version/build information. Version 0.2 uses local protocol **3** and extension envelope **2**. Incompatibility returns `RECONNECT_REQUIRED` before browser input. `vids_diagnostics` reads metadata without a UI snapshot or control lease, and remains available when the coordinator cannot be opened.
+At runtime, MCP, host and extension exchange profile/version/build information. Version 0.5 uses local protocol **3** and extension envelope **2**. Incompatibility returns `RECONNECT_REQUIRED` before browser input. `vids_diagnostics` reads metadata without a UI snapshot or control lease, and remains available when the coordinator cannot be opened.
 
 A valid source build does not prove those files are loaded. An old extension service worker, host or MCP process must be explicitly refreshed. Both profiles need the new runtime for cross-profile coordination.
 
@@ -36,6 +36,7 @@ A valid source build does not prove those files are loaded. An old extension ser
 | `nativeMessaging` | Local connection to the profile's Python host |
 | `storage` | Attachment metadata and bounded receipts confirming an old debugger was detached |
 | `downloads` | Correlate and inspect a specifically triggered export download |
+| `https://docs.google.com/*` (optional) | Site-wide Chrome permission for [Studio mode](parallel.md#studio-mode). Used to find enrolled editors and connect requested episodes. Manual pairing works without it. |
 
 The code validates the exact Vids document before operations and revokes its session when the target changes. Manual pairing addresses its selected tab. An enabled Studio may find a tab by the enrolled document URL or open its own background tab for that document or a requested new episode. The bridge does not read cookies or passwords or use OS input. Keyboard shortcuts for the OS, browser and clipboard are blocked. The declared debugger permission itself is broader than the implementation's policy; it should not be mistaken for a browser-enforced document-only permission.
 
