@@ -12,6 +12,8 @@
   <img src="https://img.shields.io/badge/platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-a8e4d0" alt="Windows, macOS and Linux">
 </p>
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-shugar86-vids-studio-f1081ebc/badge.svg)](https://www.tensorblock.co/mcp/servers/github-shugar86-vids-studio-f1081ebc)
+
 <p align="center"><a href="https://shugar86.github.io/vids-studio/">Watch the demo</a> · <a href="#start-here">Install</a> · <a href="#from-one-video-to-a-series">Series</a> · <a href="#what-you-can-do">Use cases</a> · <a href="#how-it-works">How it works</a> · <a href="docs/en/usage.md">Guide</a></p>
 
 **New in 0.5** · [Studio mode](docs/en/parallel.md#studio-mode) lets a second chat pick up an edit once the first releases control. Enable it for the videos you choose. You can also allow new episodes. One-time pairing still works by default.
